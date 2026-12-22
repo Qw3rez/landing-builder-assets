@@ -251,7 +251,7 @@
   }
   /* телефон боком: внизу место занято подарками, поэтому кнопка сверху */
   @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .ny__cta { top: 14px; bottom: auto; right: 64px; min-height: 42px; padding: 0 18px 0 14px; gap: 8px; font-size: 15px; }
-    .ny__pill { font-size: 14px; padding: 5px 14px 5px 10px; gap: 8px; } .ny__tip { bottom: auto; top: 12px; } .ny__down { display: none; } }
+    .ny__pill { font-size: 14px; padding: 5px 14px 5px 10px; gap: 8px; } .ny__tip { bottom: auto; top: 12px; } .is-tip .ny__slide--top .ny__kicker { visibility: hidden; } .ny__down { display: none; } }
   /* Экран загрузки «Клюква» (рисунок из Figma, собирает loader.py). --u: единица макета 1280×720, на телефоне 352×720 */
   .ny-load { --u: min(100vw / 1280, 100vh / 720); position: absolute; inset: 0; z-index: 20; overflow: hidden; display: grid; place-items: center; color: #fff4d6; touch-action: none; }
   .ny-load__bg { position: absolute; inset: 0; background: radial-gradient(50% 50% at 50% 50%, #184e4c, #092f33 56%, #041a20); }
