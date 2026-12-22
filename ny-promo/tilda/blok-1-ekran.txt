@@ -65,6 +65,7 @@
   /* подсказка про наведение только там, где есть мышь и подарки видны в кадре */
   .ny__touch-hint { display: none; }
   @media (hover: none), (max-aspect-ratio: 1/1) { .ny__hover-hint { display: none; } .ny__touch-hint { display: inline; } }
+  @media (max-aspect-ratio: 1/1) and (max-height: 700px) { .ny__touch-hint { display: none; } }
 
   /* Вертикальный экран: подарки не помещаются, подписи идут списком снизу */
   .ny__tags { display: none; }
@@ -105,10 +106,10 @@
   .ny-modal__copy:hover { background: #9a5122; }
   .ny-modal__text { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: #4a2410; }
   .ny-modal__form { display: grid; gap: 10px; }
-  .ny-modal__phone { width: 100%; padding: 13px 14px; border: 1.5px solid #c99466; border-radius: 10px; font: inherit; font-size: 18px; text-align: center;
+  .ny-modal__phone, .ny-modal__name { width: 100%; padding: 13px 14px; border: 1.5px solid #c99466; border-radius: 10px; font: inherit; font-size: 18px; text-align: center;
     color: #3a1306; background: #fffaf2; outline: none; }
-  .ny-modal__phone:focus { border-color: #b5652e; box-shadow: 0 0 0 3px rgba(181, 101, 46, .2); }
-  .ny-modal__phone.is-bad { border-color: #c0392b; box-shadow: 0 0 0 3px rgba(192, 57, 43, .15); }
+  .ny-modal__phone:focus, .ny-modal__name:focus { border-color: #b5652e; box-shadow: 0 0 0 3px rgba(181, 101, 46, .2); }
+  .ny-modal__phone.is-bad, .ny-modal__name.is-bad { border-color: #c0392b; box-shadow: 0 0 0 3px rgba(192, 57, 43, .15); }
   .ny-modal__send { padding: 14px; border: 0; border-radius: 10px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; color: #fff;
     background: linear-gradient(90deg, #c0392b, #e0602a); box-shadow: 0 6px 18px rgba(192, 57, 43, .35); }
   .ny-modal__send:disabled { opacity: .7; cursor: default; }
@@ -138,12 +139,34 @@
   .ny-modal.is-sent .ny-modal__form { display: none; }
   .ny-modal.is-sent .ny-modal__done { display: block; }
 
-  .ny__hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
-    font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.85);
-    display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .3s; }
-  .ny__hint::after { content: ""; width: 1px; height: 34px; background: linear-gradient(#fff, transparent);
-    animation: nyHint 1.6s ease-in-out infinite; transform-origin: top; }
-  @keyframes nyHint { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+  /* Подсказки: «Листайте вниз» на первом экране и «Нажмите на подарок» у Санты */
+  .ny__hint { position: absolute; left: 50%; bottom: clamp(14px, 2.6vh, 34px); transform: translateX(-50%); pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; transition: opacity .3s; }
+  .ny__pill { margin: 0; display: inline-flex; align-items: center; gap: 12px; padding: 9px 22px 9px 16px; border: 2px solid #ffd27a; border-radius: 999px; white-space: nowrap;
+    font-size: clamp(17px, 1.05vw, 24px); font-weight: 700; line-height: 1.2; color: #fff8ea; background: rgba(12, 24, 46, .82); box-shadow: 0 0 22px rgba(255, 196, 110, .35), 0 8px 24px rgba(0,0,0,.45); }
+  .ny__pill svg { flex: none; width: 1.3em; height: 1.9em; overflow: visible; }
+  .ny__swipe { display: none; } @media (hover: none) { .ny__pill .ny__mouse { display: none; } .ny__swipe { display: block; animation: nySwipe 1.6s ease-in-out infinite; } }
+  @keyframes nySwipe { 0%, 100% { transform: translateY(5px); } 50% { transform: translateY(-5px); } }
+  .ny__wheel { animation: nyWheel 1.6s ease-in-out infinite; }
+  @keyframes nyWheel { 0%, 15% { transform: translateY(0); opacity: 1; } 65% { transform: translateY(9px); opacity: 0; } 66% { transform: translateY(0); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+  .ny__down { width: 30px; height: 24px; overflow: visible; fill: none; stroke: #ffd27a; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 4px rgba(0,0,0,.7)); }
+  .ny__down path { animation: nyDown 1.6s ease-in-out infinite; } .ny__down path + path { animation-delay: .2s; }
+  @keyframes nyDown { 0%, 100% { transform: translateY(-3px); opacity: .25; } 50% { transform: translateY(3px); opacity: 1; } }
+
+  .ny__tip { --v: 0; position: absolute; left: 50%; bottom: clamp(58px, 8vh, 120px); transform: translate(-50%, calc((1 - var(--v)) * 14px)); opacity: var(--v); pointer-events: none; }
+  .ny__tags .ny__pill { display: none; }
+  /* рука по очереди показывает на каждый подарок, и он в это время загорается. Всё исчезает, когда подарок открыли */
+  .ny__hand { position: absolute; left: 14.1%; top: 70.5%; width: clamp(34px, 3.1%, 84px); opacity: 0; pointer-events: none; filter: drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
+  .ny__hand svg { display: block; width: 100%; overflow: visible; transform-origin: 45% 10%; }
+  .is-tip .is-live .ny__hand { animation: nyHand 8s ease-in-out infinite; }
+  .is-tip .is-live .ny__hand svg { animation: nyTap 2s ease-in-out infinite; }
+  @keyframes nyHand { 0% { left: 14.1%; top: 72%; opacity: 0; } 3%, 21% { left: 14.1%; top: 70.5%; opacity: 1; } 28%, 46% { left: 25%; top: 79.5%; opacity: 1; } 53%, 71% { left: 74.2%; top: 78%; opacity: 1; } 78%, 96% { left: 88.6%; top: 72%; opacity: 1; } 100% { left: 88.6%; top: 73.5%; opacity: 0; } }
+  @keyframes nyTap { 0%, 38%, 66%, 100% { transform: scale(1); } 52% { transform: scale(.82); } }
+  .is-tip .is-live .ny__gift { animation: nyCall 8s ease-in-out infinite; }
+  .is-tip .is-live .ny__gift[data-k="1"] { animation-delay: 2s; } .is-tip .is-live .ny__gift[data-k="2"] { animation-delay: 4s; } .is-tip .is-live .ny__gift[data-k="3"] { animation-delay: 6s; }
+  @keyframes nyCall { 0%, 7%, 25%, 100% { stroke-opacity: 0; } 12%, 18% { stroke-opacity: 1; } }
+  .is-lit .ny__hand { visibility: hidden; } .is-lit .ny__gifts .ny__gift { animation: none; }
+  #ny:not(.is-tip) .ny__tip, #ny:not(.is-tip) .ny__tags .ny__pill { display: none; }
 
   /* Шкала прогресса справа: леденцовая трость, на стоп-кадрах ёлочные шары, по ней едет снежинка */
   .ny-prog { --p: 0; position: absolute; right: clamp(14px, 2vw, 34px); top: 50%; height: min(62vh, 560px); width: 34px;
@@ -180,7 +203,7 @@
   .ny__slide { max-width: 760px; }
   @media (max-aspect-ratio: 1/1) { .ny__slide--bottom { bottom: max(104px, 11vh); } }
   .ny-modal__kicker { margin-bottom: 10px; }
-  .ny__text, .ny__hint, .ny__legal { paint-order: stroke fill; -webkit-text-stroke: 4px rgba(110, 14, 14, .9); text-shadow: 0 2px 8px rgba(0,0,0,.5); color: #fff6e6; stroke-linejoin: round; }
+  .ny__text, .ny__legal { paint-order: stroke fill; -webkit-text-stroke: 4px rgba(110, 14, 14, .9); text-shadow: 0 2px 8px rgba(0,0,0,.5); color: #fff6e6; stroke-linejoin: round; }
   .ny__legal { -webkit-text-stroke-width: 3px; }
   #ny .ny__legal a { text-decoration: none; border-bottom: 1px solid #ffd27a; }
   .ny__kicker { background: #b3161c; border: 2px solid #ffd27a; color: #fff6e6; font-weight: 600; backdrop-filter: none; box-shadow: 0 0 14px rgba(255, 200, 110, .45); }
@@ -198,14 +221,21 @@
   .ny__cta.is-off { visibility: hidden; }
   /* мгновенный переход к подаркам: снимок прошлой сцены тает за полсекунды, вместе с ним сменяются тексты */
   .ny__shot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .5s ease-in-out; }
-  .is-cut .ny__slide, .is-cut .ny__scrim, .is-cut .ny__gifts, .is-cut .ny__tags, .is-cut .ny__legal, .is-cut .ny__cta { transition: opacity .5s ease-in-out, visibility .5s; }
+  .is-cut .ny__slide, .is-cut .ny__scrim, .is-cut .ny__gifts, .is-cut .ny__tags, .is-cut .ny__legal, .is-cut .ny__tip, .is-cut .ny__cta { transition: opacity .5s ease-in-out, visibility .5s; }
   .ny__cta:focus-visible { outline: 3px solid #fff3c4; outline-offset: 3px; }
   @media (max-aspect-ratio: 1/1) {
     .ny__cta { left: 20px; right: 20px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-height: 52px; font-size: 18px; }
-    .ny__hint { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } .ny__hint::after { display: none; }
+    .ny__hint { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } .ny__slide--bottom { bottom: calc(176px + env(safe-area-inset-bottom, 0px)); } .ny__slide--bottom[data-stop="1"] { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    .ny__tip { display: none; }
+    .ny__tags .ny__pill { --v: 0; display: flex; align-self: center; margin-bottom: 4px; opacity: var(--v); font-size: 17px; padding: 7px 18px 7px 14px; }
+    .is-tip .is-live .ny__pill svg { animation: nyTap 2s ease-in-out infinite; transform-origin: 45% 10%; }
+    .is-tip .is-live .ny__tag { animation: nyTag 8s ease-in-out infinite; }
+    .is-tip .is-live .ny__tag:nth-of-type(3) { animation-delay: 2s; } .is-tip .is-live .ny__tag:nth-of-type(4) { animation-delay: 4s; } .is-tip .is-live .ny__tag:nth-of-type(5) { animation-delay: 6s; }
+    @keyframes nyTag { 0%, 5%, 25%, 100% { box-shadow: 0 6px 22px rgba(0,0,0,.35), 0 0 0 0 rgba(255, 217, 138, 0); } 12%, 18% { box-shadow: 0 6px 22px rgba(0,0,0,.35), 0 0 0 3px #ffd98a, 0 0 22px 4px rgba(255, 190, 80, .8); } }
   }
   /* телефон боком: внизу место занято подарками, поэтому кнопка сверху */
-  @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .ny__cta { top: 14px; bottom: auto; right: 64px; min-height: 42px; padding: 0 18px 0 14px; gap: 8px; font-size: 15px; } }
+  @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .ny__cta { top: 14px; bottom: auto; right: 64px; min-height: 42px; padding: 0 18px 0 14px; gap: 8px; font-size: 15px; }
+    .ny__pill { font-size: 14px; padding: 5px 14px 5px 10px; gap: 8px; } .ny__tip { bottom: auto; top: 12px; } .ny__down { display: none; } }
   /* Экран загрузки «Клюква» (рисунок из Figma, собирает loader.py). --u: единица макета 1280×720, на телефоне 352×720 */
   .ny-load { --u: min(100vw / 1280, 100vh / 720); position: absolute; inset: 0; z-index: 20; overflow: hidden; display: grid; place-items: center; color: #fff4d6; touch-action: none; }
   .ny-load__bg { position: absolute; inset: 0; background: radial-gradient(50% 50% at 50% 50%, #184e4c, #092f33 56%, #041a20); }
@@ -245,9 +275,9 @@
   }
 
 
-  @media (prefers-reduced-motion: reduce) { .ny__hint::after { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .ny__hint *, .ny__hand, .ny__hand svg, .ny__gift, .ny__tag, .ny__pill svg { animation: none !important; } }
 </style>
-<section class="ny" id="ny">
+<section class="ny is-tip" id="ny">
   <div class="ny__stage">
     <canvas class="ny__canvas" id="nyCanvas"></canvas>
     <canvas class="ny__snow" id="nySnow" aria-hidden="true"></canvas>
@@ -287,16 +317,22 @@
       <div class="ny__label" data-k="1" style="left:20.417%;top:69.815%;width:6.771%;height:7.593%"><span>Дополнительный инструментальный ящик с комплектом омедненного инструмента</span></div>
       <div class="ny__label" data-k="2" style="left:70.807%;top:68.889%;width:6.302%;height:7.222%"><span>Скидка 5% на новый ППЦ в 2027 г.</span></div>
       <div class="ny__label" data-k="3" style="left:85.781%;top:62.037%;width:6.250%;height:7.963%"><span>Гарантия 36 месяцев + комплект ЗИП в подарок</span></div>
+      <div class="ny__hand" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.2 21.6 4.300 15.300c-.8-1-.6-2.300.3-3 .9-.6 2-.4 2.800.4l1.300 1.400V4.600a1.900 1.900 0 0 1 3.800 0v5.200c.3-.5.9-.8 1.500-.8.9 0 1.600.6 1.700 1.400.3-.3.8-.5 1.300-.5.9 0 1.700.7 1.700 1.600.3-.2.6-.3 1-.3.9 0 1.600.7 1.600 1.700v3.600c0 3-2.100 5.100-5.100 5.100z" fill="#fff8ea" stroke="#8c1210" stroke-width="1.500" stroke-linejoin="round"/><path d="M12.500 10v4M15.700 11v3.200M18.700 12.200v2.400" stroke="#8c1210" stroke-width="1.200" stroke-linecap="round" fill="none"/></svg></div>
     </div>
     <p class="ny__legal" id="nyLegal"><span>ООО «Энергомаш», ИНН 7415011651, ОГРН 1027401995455</span><a href="#pravila-akcii" data-doc>Правила акции</a><a href="#politika" data-doc>Политика обработки данных</a></p>
     <div class="ny__tags">
+      <p class="ny__pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 21.6 4.300 15.300c-.8-1-.6-2.300.3-3 .9-.6 2-.4 2.800.4l1.300 1.400V4.600a1.900 1.900 0 0 1 3.800 0v5.200c.3-.5.9-.8 1.500-.8.9 0 1.600.6 1.700 1.400.3-.3.8-.5 1.300-.5.9 0 1.700.7 1.700 1.600.3-.2.6-.3 1-.3.9 0 1.600.7 1.600 1.700v3.600c0 3-2.100 5.100-5.100 5.100z" fill="#fff8ea" stroke="#8c1210" stroke-width="1.500" stroke-linejoin="round"/><path d="M12.500 10v4M15.700 11v3.200M18.700 12.200v2.400" stroke="#8c1210" stroke-width="1.200" stroke-linecap="round" fill="none"/></svg>Нажмите на нужный подарок</p>
       <div class="ny__tag">Дополнительный инструментальный ящик с комплектом омедненного инструмента</div>
       <div class="ny__tag">Скидка 50% на перегон</div>
       <div class="ny__tag">Скидка 5% на новый ППЦ в 2027 г.</div>
       <div class="ny__tag">Гарантия 36 месяцев + комплект ЗИП в подарок</div>
     </div>
 
-    <div class="ny__hint" id="nyHint">Листайте вниз</div>
+    <div class="ny__hint" id="nyHint">
+      <span class="ny__pill"><svg class="ny__swipe" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 21.6 4.300 15.300c-.8-1-.6-2.300.3-3 .9-.6 2-.4 2.800.4l1.300 1.400V4.600a1.900 1.900 0 0 1 3.800 0v5.200c.3-.5.9-.8 1.500-.8.9 0 1.600.6 1.700 1.400.3-.3.8-.5 1.300-.5.9 0 1.700.7 1.700 1.600.3-.2.6-.3 1-.3.9 0 1.600.7 1.600 1.700v3.600c0 3-2.100 5.100-5.100 5.100z" fill="#fff8ea" stroke="#8c1210" stroke-width="1.500" stroke-linejoin="round"/><path d="M12.500 10v4M15.700 11v3.200M18.700 12.200v2.400" stroke="#8c1210" stroke-width="1.200" stroke-linecap="round" fill="none"/></svg><svg class="ny__mouse" viewBox="0 0 20 30" aria-hidden="true"><rect x="1.500" y="1.500" width="17" height="27" rx="8.500" fill="none" stroke="#ffd27a" stroke-width="2.600"/><path class="ny__wheel" d="M10 7.500v4" stroke="#fff8ea" stroke-width="3.200" stroke-linecap="round"/></svg>Листайте вниз</span>
+      <svg class="ny__down" viewBox="0 0 30 24" aria-hidden="true"><path d="M5 3l10 8 10-8"/><path d="M5 13l10 8 10-8"/></svg>
+    </div>
+    <p class="ny__tip ny__pill" id="nyTip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 21.6 4.300 15.300c-.8-1-.6-2.300.3-3 .9-.6 2-.4 2.800.4l1.300 1.400V4.600a1.900 1.900 0 0 1 3.800 0v5.200c.3-.5.9-.8 1.500-.8.9 0 1.600.6 1.700 1.400.3-.3.8-.5 1.300-.5.9 0 1.700.7 1.700 1.600.3-.2.6-.3 1-.3.9 0 1.600.7 1.600 1.700v3.600c0 3-2.100 5.100-5.100 5.100z" fill="#fff8ea" stroke="#8c1210" stroke-width="1.500" stroke-linejoin="round"/><path d="M12.500 10v4M15.700 11v3.200M18.700 12.200v2.400" stroke="#8c1210" stroke-width="1.200" stroke-linecap="round" fill="none"/></svg>Нажмите на подарок, который хотите забрать</p>
     <button class="ny__cta" id="nyCta" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18v10H3z" fill="#fff3d6"/><path d="M2 7h20v4.6H2z" fill="#ffffff"/><path d="M10 7h4v14h-4z" fill="#f0a51a"/><path d="M12 7C10 1.6 4.6 2 5.6 5.4 6 6.8 9.4 7 12 7c2.6 0 6-.2 6.400-1.600C19.400 2 14 1.600 12 7z" fill="#ffc94d"/></svg>
       Получить подарок
@@ -346,8 +382,9 @@
     <p class="ny-modal__label">Промокод</p>
     <div class="ny-modal__code"><svg class="ny-modal__lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V7.8a5 5 0 0 1 10 0v2.7" fill="none" stroke="#8c1b0c" stroke-width="2.4" stroke-linecap="round"/><rect x="4.4" y="10.2" width="15.2" height="11" rx="2.6" fill="#8c1b0c"/><path d="M12 14.4v2.8" stroke="#ffe3b5" stroke-width="2.2" stroke-linecap="round"/></svg>
       <b id="nyPromo" aria-live="polite">Откроется после заявки</b><button class="ny-modal__copy" type="button">Скопировать</button></div>
-    <p class="ny-modal__text">Оставьте номер телефона, и промокод откроется. Он работает только вместе с&nbsp;заявкой: менеджер сверит ваш номер.</p>
+    <p class="ny-modal__text">Оставьте имя и&nbsp;номер телефона, и промокод откроется. Он работает только вместе с&nbsp;заявкой: менеджер сверит ваш номер.</p>
     <form class="ny-modal__form" novalidate>
+      <input class="ny-modal__name" type="text" autocomplete="name" maxlength="60" placeholder="Ваше имя" aria-label="Ваше имя">
       <input class="ny-modal__phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-label="Номер телефона">
       <label class="ny-modal__check"><input type="checkbox" id="nyPd"><span>Даю <a href="#soglasie-pd" data-doc>согласие на обработку персональных данных</a></span></label>
       <label class="ny-modal__check"><input type="checkbox" id="nyAds"><span>Хочу получать предложения и даю <a href="#soglasie-reklama" data-doc>согласие на рекламу</a> (необязательно)</span></label>

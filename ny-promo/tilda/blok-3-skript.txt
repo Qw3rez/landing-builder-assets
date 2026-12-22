@@ -6,6 +6,8 @@
   var BASE = "https://storage.yandexcloud.net/energomash-ny-promo/ny-promo/";     // папка с кадрами, картами движения и шрифтами
   var DIR = BASE + "f/";                    // папка с файлами кадров: 0000.webp, 0001.webp ...
   var PER = 3, PAD = 2;     // сколько кадров в одном файле (друг под другом) и поля между ними, px
+  // Лёгкий набор кадров: те же файлы, но уже и втрое легче. Его получают телефоны и те, у кого интернет медленнее speed Мбит/с
+  var DIR_L = BASE + "l/", LITE = { w: 960, h: 545, pad: 2, speed: 20 };
   var HI = {0: BASE + "hi/0.webp", 244: BASE + "hi/244.webp", 573: BASE + "hi/573.webp"};                      // стоп-кадры в полном размере
   // точка фокуса по ширине кадра: на узком экране кадр сдвигается так, чтобы главный объект был в центре
   var FOCUS = [[0, 0.5], [162, 0.5], [244, 0.7], [329, 0.42], [519, 0.5], [573, 0.52]];
@@ -36,7 +38,7 @@
   var shines = [].slice.call(root.querySelectorAll(".ny__shine"));
   var giftsLive = false, giftOn = -1;
   var scrim = document.getElementById("nyScrim");
-  var hint = document.getElementById("nyHint"), cta = document.getElementById("nyCta");
+  var hint = document.getElementById("nyHint"), tip = document.getElementById("nyTip"), tagsTip = root.querySelector(".ny__tags .ny__pill"), cta = document.getElementById("nyCta");
 
   // Снег у дома: отдельный лёгкий холст поверх кадра. Идёт сам по себе, при подлёте к окну расходится от центра и гаснет, дальше выключен
   var SNOW = [92, 128];                     // с какого и по какой кадр снег гаснет
@@ -151,13 +153,17 @@
   })();
 
   var blobs = [], tries = [], state = [], sheets = [], dec = [], decoding = 0, dir = 1, hi = {}, loaded = 0, inflight = 0, ready = false;
+  var aimV = 0, aimT = 0, aimP = 0, wait = 0, shown = 0, small = [], bytes = 0, bytesT = 0, slowNet = -1, net = navigator.connection || {};   // small: какие файлы взяты из лёгкого набора
+  var lite = Math.min(screen.width, screen.height) < 700 || !!net.saveData || /2g|3g/.test(net.effectiveType || "");
   var segs = [], total = 0, vw = 0, vh = 0, cover = { x: 0, y: 0, w: 0, h: 0 };
   var cur = 0, target = 0, raf = 0, sy = 0, ty = 0, vel = 0, lastT = 0, level = 0, slowSum = 0, slowN = 0;
   var toGifts = false, stage = root.querySelector(".ny__stage"), drawnPos = -1, drawnX = 0, drawnImg = -1, hiT = 0, hiA = 0, misses = 0;
 
   var FILES = Math.ceil(N / PER);
-  function name(k) { return DIR + ("000" + k).slice(-4) + ".webp"; }
+  function name(k) { return (small[k] ? DIR_L : DIR) + ("000" + k).slice(-4) + ".webp"; }
   function fileOf(i) { return Math.floor(i / PER); }
+  var FULL = { w: FW, h: FH, pad: PAD };
+  function sizeOf(i) { return small[fileOf(i)] ? LITE : FULL; }     // размер кадра зависит от того, из какого набора пришёл его файл
   function frameOk(i) { return i >= 0 && i < N && !!sheets[fileOf(i)]; }
   // Темп: в ленте шаги между кадрами неровные (1-2-1-2), таблица возвращает движение на гладкую кривую. BACK = обратная таблица
   var WARP = [], BACK = [];
@@ -216,8 +222,9 @@
   function ok(img) { return !!(img && img.width); }
   function put(img, x, k, alpha) { ctx.globalAlpha = alpha; ctx.drawImage(img, x * k, cover.y * k, cover.w * k, cover.h * k); }
   function putFrame(i, x, k, alpha) {      // кадр вырезается из своего файла
+    var z = sizeOf(i);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(sheets[fileOf(i)], 0, (i % PER) * (FH + 2 * PAD) + PAD, FW, FH, x * k, cover.y * k, cover.w * k, cover.h * k);
+    ctx.drawImage(sheets[fileOf(i)], 0, (i % PER) * (z.h + 2 * z.pad) + z.pad, z.w, z.h, x * k, cover.y * k, cover.w * k, cover.h * k);
   }
   function pos() {                        // позиция в кадрах; погрешность вычислений у целого кадра убираем
     var r = Math.round(cur);
@@ -243,7 +250,7 @@
       if (p !== i0 || !ok(hi[i0])) return;
       hiT = -1e9; hiA = 1;
       if (GL) GL.draw(-1, 0, x, i0); else if (ctx) { put(hi[i0], x, canvas.width / vw, 1); ctx.globalAlpha = 1; }
-      drawnPos = p; drawnX = x; drawnImg = -1; return;
+      shown = i0; drawnPos = p; drawnX = x; drawnImg = -1; return;
     }
     if (fr < 0.004 || !frameOk(i0 + 1)) fr = 0;
     var still = fr === 0 && p === i0 && ok(hi[i0]);
@@ -259,7 +266,7 @@
       if (still) put(hi[i0], x, k, hiA);
       ctx.globalAlpha = 1;
     }
-    drawnPos = p; drawnX = x; drawnImg = a;
+    shown = drawnImg = a; drawnPos = p; drawnX = x;
   }
 
   var VERT = "#version 300 es\nin vec2 q; uniform vec4 rect; out vec2 uv; void main(){ uv = q * rect.xy + rect.zw; gl_Position = vec4(q.x * 2. - 1., 1. - q.y * 2., 0., 1.); }";
@@ -287,7 +294,7 @@
     // «Видеокарта», которую изображает процессор, медленнее простого 2D: от неё отказываемся
     var info = gl.getExtension("WEBGL_debug_renderer_info"), card = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
     if (!window.__nyForceGL && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(card)) return null;
-    var U = {}, slots = [], POOL = 8, maps = [], his = {}, CELL = FH + 2 * PAD, stamp = 0;
+    var U = {}, slots = [], POOL = 8, maps = [], his = {}, stamp = 0;
     function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
     function tex(w, h) {
       var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
@@ -305,16 +312,18 @@
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     ["A", "B", "M", "H"].forEach(function (n, i) { gl.uniform1i(U[n], i); });
     gl.uniform2f(U.fs, FW, FH); gl.uniform2f(U.ms, MAP.w, MAP.h);
-    for (var i = 0; i < POOL; i++) slots.push({ t: tex(FW, FH), f: -1, used: 0 });
+    for (var i = 0; i < POOL; i++) slots.push({ t: null, w: 0, f: -1, used: 0 });
     var none = tex(1, 1);
     function find(f) { for (var i = 0; i < POOL; i++) if (slots[i].f === f) return slots[i]; return null; }
     // кадр в текстуру: занимаем ту, которой дольше всего не пользовались
     function put1(f) {
-      var s = find(f);
+      var s = find(f), z = sizeOf(f);
       if (!s) {
         s = slots.reduce(function (a, b) { return b.used < a.used ? b : a; });
-        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.t); s.f = f;
-        fill(sheets[fileOf(f)], FW, FH, (f % PER) * CELL + PAD); GL.uploads++;
+        gl.activeTexture(gl.TEXTURE0); s.f = f;
+        if (s.w !== z.w) { if (s.t) gl.deleteTexture(s.t); s.t = tex(z.w, z.h); s.w = z.w; }   // у лёгких кадров своя текстура, меньше
+        gl.bindTexture(gl.TEXTURE_2D, s.t);
+        fill(sheets[fileOf(f)], z.w, z.h, (f % PER) * (z.h + 2 * z.pad) + z.pad); GL.uploads++;
       }
       s.used = ++stamp; return s.t;
     }
@@ -453,7 +462,8 @@
     });
     set(giftsEl, "--v", clamp01(vis[2] * 1.4 - 0.2).toFixed(3));
     set(legal, "--v", clamp01(vis[2] * 1.4 - 0.2).toFixed(3));
-    [giftsEl, legal, tagsEl].forEach(function (el) { set(el, "visibility", vis[2] > 0 ? "visible" : "hidden"); });
+    [tip, tagsTip].forEach(function (el) { set(el, "--v", clamp01(vis[2] * 1.6 - 0.6).toFixed(3)); });
+    [giftsEl, legal, tagsEl, tip].forEach(function (el) { set(el, "visibility", vis[2] > 0 ? "visible" : "hidden"); });
     set(cta, "--g", clamp01(vis[2] * 3).toFixed(3)); cta.classList.toggle("is-off", vis[2] > 0.33);
     set(scrim, "visibility", maxVis > 0 ? "visible" : "hidden");
     var live = vis[2] > 0.95;
@@ -473,6 +483,8 @@
   function update(force) {
     ty = goal(Math.min(Math.max(-root.getBoundingClientRect().top, 0), total));
     target = frameAt(ty, null);
+    var now = performance.now(), gap = now - aimT, go = target - aimP;
+    aimV = gap > 400 || Math.abs(go) > 60 ? 0 : gap > 0 ? aimV + (go / gap * 1000 - aimV) * Math.min(1, gap / 250) : aimV; aimT = now; aimP = target;
     set(hint, "opacity", ty < 40 ? "1" : "0");
     if (force || reduce) { sy = ty; vel = 0; render(sy); }
     if (ty !== sy) dir = ty > sy ? 1 : -1;
@@ -505,9 +517,15 @@
     slowSum = slowN = 0;
   }
 
-  // Кадры грузятся очередью: сначала те, что впереди текущего места, потом остальные
+  // Кадры грузятся очередью: сначала те, что впереди текущего места, потом остальные.
+  // При прокрутке целимся туда, где посетитель окажется, когда файл докачается (скорость прокрутки × время загрузки файла),
+  // а если листают быстрее, чем качается, берём файлы через step штук: картинка идёт реже, но не отстаёт
   function next() {
-    var c = fileOf(Math.max(0, Math.round(target) - 6)), j;
+    var v = performance.now() - aimT < 250 ? aimV : 0, sgn = v < 0 ? -1 : 1, j, n;
+    var c = fileOf(Math.min(N - 1, Math.max(0, Math.round(target + v * wait) - 6 * sgn)));
+    var step = Math.min(6, Math.ceil(Math.abs(v) / PER * wait / PARALLEL));
+    if (step > 1) for (n = 0, j = c - c % step; n < 12 && j >= 0 && j < FILES; n++, j += step * sgn) if (!state[j]) return j;
+    if (sgn < 0) for (j = c, n = 0; n < 30 && j >= 0; n++, j--) if (!state[j]) return j;
     for (j = c; j < FILES; j++) if (!state[j]) return j;
     for (j = c - 1; j >= 0; j--) if (!state[j]) return j;
     return -1;
@@ -519,16 +537,37 @@
     }
   }
   function load(i) {
-    state[i] = 1; inflight++;
-    var done = function () {
+    state[i] = 1; inflight++; small[i] = lite;
+    var t0 = performance.now(), done = function () {
+      var sec = (performance.now() - t0) / 1000; wait = wait ? wait + (sec - wait) * 0.25 : sec;
       inflight--; loaded++;
       checkReady(); warm(Math.round(cur)); pump();
     };
-    fetch(name(i)).then(function (r) { if (!r.ok) throw r.status; return r.blob(); })
+    fetch(name(i)).then(function (r) { if (!r.ok) throw r.status; return take(r); })
       .then(function (b) { blobs[i] = b; state[i] = 2; done(); }, function () {
         tries[i] = (tries[i] || 0) + 1;     // сеть моргнула: пробуем файл ещё дважды, прежде чем сдаться
         if (tries[i] < 3) { inflight--; setTimeout(function () { state[i] = 0; pump(); }, 600 * tries[i]); pump(); } else { state[i] = 3; done(); }
       });
+  }
+  // Пока качаются полные кадры, меряем скорость. Не успеваем: остальные файлы берём из лёгкого набора, уже загруженные остаются
+  function take(r) {
+    if (lite || !r.body || !r.body.getReader || !window.performance) return r.blob();
+    var rd = r.body.getReader(), parts = [];
+    if (!bytesT) bytesT = performance.now();
+    function go() {
+      return rd.read().then(function (x) {
+        if (x.done) return new Blob(parts, { type: "image/webp" });
+        parts.push(x.value); bytes += x.value.length; speed(); return go();
+      });
+    }
+    return go();
+  }
+  function speed() {
+    var t = performance.now(), dt = t - bytesT;
+    if (lite || dt < 1200) return;
+    var slow = inflight >= PARALLEL && bytes * 8 / dt / 1000 < LITE.speed;
+    if (slowNet < 0) lite = slow; else if (slow) lite = ++slowNet > 1; else slowNet = 0;   // первый замер решает сразу, дальше нужны два медленных подряд
+    slowNet = Math.max(0, slowNet); bytes = 0; bytesT = t;
   }
   function checkReady() {
     if (ready) return;
@@ -562,7 +601,7 @@
   // Подарок и его бирка загораются вместе: при наведении мышью или по касанию
   function light(k) {
     if (k === giftOn) return;
-    giftOn = k;
+    giftOn = k; root.classList.toggle("is-lit", k >= 0);
     giftPaths.forEach(function (p, i) { p.classList.toggle("is-on", i === k); });
     labels.forEach(function (l, i) { l.classList.toggle("is-on", i === k); });
     shines.forEach(function (l, i) { l.classList.toggle("is-on", i === k); });
@@ -587,14 +626,14 @@
   // окна переносим в конец страницы: внутри блоков Тильды на них действовали бы её стили ссылок и слоёв
   ["nyModal", "nyDoc"].forEach(function (id) { document.body.appendChild(document.getElementById(id)); });
   var modal = document.getElementById("nyModal"), mGift = document.getElementById("nyModalGift");
-  var phone = modal.querySelector(".ny-modal__phone"), err = modal.querySelector(".ny-modal__err"), form = modal.querySelector("form");
+  var nameEl = modal.querySelector(".ny-modal__name"), phone = modal.querySelector(".ny-modal__phone"), err = modal.querySelector(".ny-modal__err"), form = modal.querySelector("form");
   var copyBtn = modal.querySelector(".ny-modal__copy"), promoEl = document.getElementById("nyPromo"), closed = promoEl.textContent, promo = "Энергомаш2026", chosen = -1, lastFocus = null, got = {};   // got: по этим подаркам заявка уже ушла, второй раз номер не спрашиваем
   function openGift(k, text) {
-    chosen = k; lastFocus = document.activeElement;
+    chosen = k; lastFocus = document.activeElement; root.classList.remove("is-tip");   // подарок открыли сами: подсказка больше не нужна
     mGift.textContent = text || labels[k].textContent;
-    modal.classList.remove("is-sent"); promoEl.textContent = closed; if (got[mGift.textContent]) reveal(got[mGift.textContent]); err.textContent = ""; phone.classList.remove("is-bad");
+    modal.classList.remove("is-sent"); promoEl.textContent = closed; if (got[mGift.textContent]) reveal(got[mGift.textContent]); err.textContent = ""; phone.classList.remove("is-bad"); nameEl.classList.remove("is-bad");
     modal.classList.add("is-open"); snow.pause(true);
-    setTimeout(function () { (modal.classList.contains("is-sent") ? copyBtn : phone).focus({ preventScroll: true }); }, 60);
+    setTimeout(function () { (modal.classList.contains("is-sent") ? copyBtn : nameEl.value ? phone : nameEl).focus({ preventScroll: true }); }, 60);
   }
   // «Получить подарок»: сразу на сцену с Сантой. Весь путь не пролистываем (кадры могли ещё не загрузиться), прошлая картинка мягко тает поверх новой
   function goGifts() {
@@ -669,16 +708,18 @@
     return r;
   }
   phone.addEventListener("input", function () { phone.value = fmt(digits(phone.value)); phone.classList.remove("is-bad"); err.textContent = ""; });
+  nameEl.addEventListener("input", function () { nameEl.classList.remove("is-bad"); err.textContent = ""; });
   // Согласия: галочки изначально пустые, вместе с заявкой уходит редакция документов
   var pd = document.getElementById("nyPd"), ads = document.getElementById("nyAds"), DOCS_VERSION = "2026-12-22";
   pd.addEventListener("change", function () { pd.parentNode.classList.remove("is-bad"); err.textContent = ""; });
   var sendBtn = modal.querySelector(".ny-modal__send"), sendText = sendBtn.textContent, sending = false;
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    var d = digits(phone.value);
+    var d = digits(phone.value), who = nameEl.value.replace(/\s+/g, " ").trim();
+    if (!/[A-Za-zА-Яа-яЁё]{2}/.test(who)) { nameEl.classList.add("is-bad"); err.textContent = "Напишите, как к вам обращаться"; nameEl.focus(); return; }
     if (d.length !== 10) { phone.classList.add("is-bad"); err.textContent = "Введите номер полностью: 10 цифр после +7"; phone.focus(); return; }
     if (!pd.checked) { pd.parentNode.classList.add("is-bad"); err.textContent = "Поставьте отметку о согласии на обработку данных"; pd.focus(); return; }
-    var lead = { gift: mGift.textContent, promo: promo, phone: "+7" + d, page: location.href, time: new Date().toISOString(),
+    var lead = { gift: mGift.textContent, promo: promo, name: who, phone: "+7" + d, page: location.href, time: new Date().toISOString(),
       consentData: true, consentAds: ads.checked, consentVersion: DOCS_VERSION };
     if (sending) return;
     sending = true; sendBtn.disabled = true; sendBtn.textContent = "Отправляем..."; err.textContent = "";
@@ -717,6 +758,7 @@
     var tel = fmt(lead.phone.slice(2)), mask = f.querySelector(".js-phonemask-input"), field = f.querySelector('[name="Phone"]');
     if (mask) type(mask, tel.slice(3));              // поле с маской страны: код отдельно, номер отдельно
     if (field) field.type === "hidden" ? field.value = tel : type(field, tel); else put("Phone", tel);
+    var nm = f.querySelector('[name="Name"]:not([type="hidden"])'); if (nm) type(nm, lead.name); else put("Name", lead.name);
     put("Podarok", lead.gift); put("Promokod", lead.promo);
     put("Soglasie_PD", "Да, редакция " + lead.consentVersion); put("Soglasie_reklama", lead.consentAds ? "Да, редакция " + lead.consentVersion : "Нет");
     if (dropLead) dropLead();
@@ -735,6 +777,6 @@
   resize();
 
   // для проверки из консоли и автотестов
-  window.__ny = { snow: snow.on, show: function (p) { cur = p; draw(); }, yOf: function (p) { for (var i = 0; i < segs.length; i++) { var s = segs[i]; if (s.type === "move" && p <= s.b) return s.start + (BACK[Math.round(p)] - s.a) / (s.b - s.a) * s.len; } return total; }, state: function () { return { cur: cur, pos: pos(), gl: !!GL, level: level, px: canvas.width, vel: vel, target: target, total: total, ready: ready && loader.gone(), loaded: loaded, all: loaded >= FILES, sheets: sheets.filter(Boolean).length, misses: misses, sy: sy, ty: ty, hiA: hiA }; } };
+  window.__ny = { snow: snow.on, show: function (p) { cur = p; draw(); }, yOf: function (p) { for (var i = 0; i < segs.length; i++) { var s = segs[i]; if (s.type === "move" && p <= s.b) return s.start + (BACK[Math.round(p)] - s.a) / (s.b - s.a) * s.len; } return total; }, state: function () { return { cur: cur, pos: pos(), gl: !!GL, level: level, px: canvas.width, vel: vel, target: target, total: total, ready: ready && loader.gone(), loaded: loaded, all: loaded >= FILES, sheets: sheets.filter(Boolean).length, misses: misses, shown: shown, lite: lite, small: small.filter(Boolean).length, sy: sy, ty: ty, hiA: hiA }; } };
 })();
 </script>
