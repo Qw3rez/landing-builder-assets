@@ -1,0 +1,740 @@
+<!-- Новогоднее промо, блок 3 из 3: скрипт, должен стоять ниже блоков 1 и 2 -->
+<script>
+(function () {
+  "use strict";
+  var N = 574;                         // сколько кадров в ленте
+  var BASE = "https://storage.yandexcloud.net/energomash-ny-promo/ny-promo/";     // папка с кадрами, картами движения и шрифтами
+  var DIR = BASE + "f/";                    // папка с файлами кадров: 0000.webp, 0001.webp ...
+  var PER = 3, PAD = 2;     // сколько кадров в одном файле (друг под другом) и поля между ними, px
+  var HI = {0: BASE + "hi/0.webp", 244: BASE + "hi/244.webp", 573: BASE + "hi/573.webp"};                      // стоп-кадры в полном размере
+  // точка фокуса по ширине кадра: на узком экране кадр сдвигается так, чтобы главный объект был в центре
+  var FOCUS = [[0, 0.5], [162, 0.5], [244, 0.7], [329, 0.42], [519, 0.5], [573, 0.52]];
+  var FW = 1600, FH = 908;         // размер кадра
+  var STOPS = [0, 244, 573];                // индексы стоп-кадров: дом, ёлка с камином, Санта
+  var PX_PER_FRAME = 10;                  // сколько пикселей скролла на один кадр движения
+  var OMEGA = 6.5;                        // жёсткость пружины, на которой картинка идёт за скроллом: больше = быстрее догоняет
+  var HOLD_VH = [0.45, 0.9, 0.9];         // сколько экранов держится каждый стоп-кадр
+  var FADE = 160;                         // px скролла на появление и исчезновение текста
+  var START_BUF = 90;                     // сколько кадров впереди нужно, чтобы убрать заставку загрузки
+  var PARALLEL = 6;                       // сколько файлов кадров качается одновременно
+  var AHEAD = window.innerWidth < 700 ? 24 : 42, BEHIND = 9;   // сколько кадров вперёд и назад держим раскодированными (на телефоне меньше, ради памяти)
+  var DEC_PAR = 4;                        // сколько файлов раскодируется одновременно (в фоне, не в основном потоке)
+  var HI_FADE = 350;                      // мс: проявление чёткого стоп-кадра
+  var SHARP = 0.55;                       // резкость кадров в движении (стоп-кадры и так в полном размере)
+  var RES = [1.6, 1.25, 0.95];            // точек экрана на точку кадра; если видеокарта не успевает, берём следующее значение
+  // Карты движения между соседними кадрами: DIR_M + номер файла; MAP.scale = размах карты в px, MAP.warp = поправка темпа, сотые доли кадра
+  var DIR_M = BASE + "m/", MAP = {scale: [15.61,20.78,16.19,8.77,8.64,15.84,9.42,11.82,8.93,15.72,12.24,14.04,23.71,10.69,8.7,15.1,7.88,7.81,7.87,7.68,9.43,9.16,9.44,6.42,9.7,6.75,17.58,8.3,7.43,12.66,6.95,6.67,6.07,6.79,6.97,7.09,13.95,13.0,14.37,15.1,8.57,19.3,18.5,12.15,22.94,31.76,17.01,20.55,16.42,21.74,21.48,48.66,14.71,20.07,92.67,23.45,18.02,15.83,24.18,26.37,20.34,16.9,19.26,19.08,18.15,31.97,27.01,18.81,31.85,49.77,23.92,52.06,37.77,66.02,76.27,68.32,33.62,75.84,23.53,54.69,22.02,37.19,21.22,28.45,79.51,23.86,24.03,49.1,47.75,67.64,68.21,52.02,46.26,30.21,16.58,19.31,29.48,27.66,45.02,49.17,24.15,13.5,19.11,121.01,58.93,149.25,42.54,15.98,28.62,14.35,22.51,15.16,21.21,14.15,19.77,34.29,19.79,24.46,12.28,23.14,15.67,14.24,13.28,16.7,20.01,12.34,11.37,38.69,39.27,33.82,33.83,56.9,58.88,47.49,25.19,17.76,10.6,25.25,12.57,58.2,41.38,14.28,8.24,12.73,9.79,8.32,20.57,19.78,30.75,4.43,8.44,7.48,8.02,7.14,6.32,6.33,5.35,10.28,4.83,7.71,9.14,4.72,6.0,6.43,12.3,25.25,10.27,8.59,9.43,4.82,10.17,21.99,9.25,8.32,14.09,7.68,9.49,18.58,8.74,9.49,10.96,20.9,11.51,11.73,24.07,12.45,13.83,26.77,13.5,23.01,12.23,28.48,17.76,17.31,19.42,21.63,12.63,26.55,13.37,30.76,17.02,17.65,19.95,28.32,19.06,22.69,23.86,22.83,81.64,46.63,48.81,73.52,39.34,38.45,32.83,53.7,65.9,54.39,47.52,13.04,6.04,6.1,5.71,5.5,7.45,8.47,5.38,7.31,4.56,6.36,6.23,5.63,3.57,4.53,6.65,4.53,4.2,5.3,2.44,2.49,3.02,4.64,2.65,4.52,5.08,5.0,6.4,3.97,4.04,6.84,3.59,4.84,6.37,7.01,5.14,5.47,5.33,5.41,6.9,4.46,6.57,8.81,5.2,11.31,6.16,5.41,7.8,10.12,10.2,6.55,10.14,5.56,6.48,10.36,6.77,10.19,6.86,8.21,6.37,8.81,14.18,7.22,6.04,9.29,11.11,15.97,16.26,6.43,5.58,12.97,8.65,13.03,8.73,15.62,23.32,21.31,7.08,13.92,6.99,22.3,8.91,12.75,13.39,7.11,42.69,13.82,6.74,19.02,7.24,12.27,7.09,9.0,10.01,12.0,6.99,9.28,15.64,8.93,7.57,5.46,59.07,37.01,26.64,21.07,8.98,44.15,116.0,77.44,26.01,13.43,14.39,8.32,12.02,3.95,18.5,4.47,11.95,6.75,5.89,11.54,6.28,6.49,6.5,6.86,6.8,7.78,7.78,20.0,10.38,10.52,9.69,9.73,8.54,8.4,5.14,5.25,7.65,7.78,8.41,8.35,7.37,7.32,6.46,6.56,5.95,6.32,7.36,6.55,6.92,6.61,7.6,7.94,8.41,9.1,11.22,11.3,9.89,10.16,10.25,10.56,10.7,10.33,10.8,10.16,11.95,12.23,12.46,12.95,14.43,11.88,12.0,15.32,12.94,19.33,15.39,19.15,15.05,15.14,17.03,17.93,16.11,26.8,20.4,28.14,18.64,22.13,20.25,25.48,62.47,26.52,37.56,39.33,36.75,24.4,34.61,33.3,29.34,40.62,42.25,52.57,46.36,48.36,49.37,42.46,30.76,72.47,52.13,65.75,106.31,52.28,93.8,56.31,78.15,58.75,67.98,73.52,68.89,56.93,67.18,67.13,68.32,62.69,79.94,67.11,47.49,57.5,55.4,58.49,56.12,47.25,72.15,60.38,59.26,46.38,50.53,62.11,31.55,32.71,33.45,33.93,29.83,38.24,23.09,30.87,22.54,20.75,20.96,20.84,20.04,20.27,22.29,21.09,37.15,17.58,18.56,18.95,16.35,16.31,13.82,13.89,13.47,13.32,13.69,13.78,10.19,10.73,12.48,19.46,13.93,11.43,8.87,14.28,7.7,7.31,8.88,7.3,6.42,5.53,5.68,5.6,7.14,6.89,7.61,5.63,8.62,7.92,4.01,9.1,23.0,6.84,5.21,15.98,3.41,4.48,15.56,8.47,10.04,8.38,3.02,14.9,10.03,12.46,12.0,15.66,13.92,12.11,9.78,13.39,15.25,10.29,10.14,10.13,11.17,9.74,4.92,14.03,10.11,10.61,9.57,11.08,9.13,9.12,11.68,9.11,10.66,9.03,9.92,8.15,7.65,8.07,10.84,6.59,9.4,5.83,8.09,10.1,6.84,8.1,7.0,6.72,2.92,2.45,1.1,1.03,0.53,0.48,0.52,0.39,0.48,0.65,0.5,0.41,0.49], warp: [0,33,34,2,38,38,15,28,-2,18,-12,-43,-52,-61,-95,-73,-56,-43,-36,-33,-34,-39,-49,-62,-58,-49,-45,-49,-56,-19,-44,-60,-36,-15,4,20,17,-27,-42,-33,-25,-18,-13,-9,-6,-4,-2,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,4,6,10,14,21,29,39,53,35,-6,13,41,74,57,59,56,76,75,69,70,80,98,127,133,117,139,116,76,38,0,-44,-80,-90,-103,-121,-116,-107,-106,-61,-73,-79,-22,-36,-29,5,-27,-19,15,24,-10,14,23,-10,14,24,-10,5,-31,-39,-60,-102,-96,-93,-97,-106,-72,-88,-70,-101,-72,-48,-29,-13,0,12,25,41,62,44,23,68,127,151,198,204,164,131,105,86,74,68,68,49,33,31,12,19,-3,-26,-51,-67,-74,-107,-116,-76,-80,-59,-64,-17,-38,-37,0,34,35,7,48,46,40,46,48,55,37,21,7,-7,-20,-33,4,-9,-22,13,-1,-16,18,2,-14,-32,1,-18,12,-8,-29,-1,-23,3,-21,4,-23,0,-28,-12,14,-16,3,-29,-23,5,-29,-27,2,15,-21,-15,11,18,-19,-12,12,19,-19,-12,12,19,-19,-12,12,19,-19,-12,12,19,-19,-13,11,18,-20,-17,7,15,-24,-26,-4,17,19,-21,-21,0,-20,-41,-24,-35,-17,-35,-25,-42,-48,-16,-43,-62,-39,-20,-3,12,26,19,-25,-40,-32,-24,-18,-13,-9,-6,-4,-2,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,5,10,17,28,44,69,105,129,132,166,182,218,238,229,223,201,153,110,71,35,0,-15,-30,-46,-46,-50,-58,-44,-33,-25,-20,-17,-17,-18,-20,-24,23,19,15,12,9,7,6,6,6,9,13,19,28,41,58,53,55,58,73,76,55,38,29,3,-23,-61,-105,-121,-138,-142,-135,-86,-95,-110,-62,-13,-36,-34,0], cols: 12, per: 192, w: 160, h: 91};
+
+  var root = document.getElementById("ny");
+  var canvas = document.getElementById("nyCanvas");
+  var gl = null, ctx = null, GL = null;   // рисуем на видеокарте; если WebGL2 нет, работает простой вариант на 2D
+  var slides = [].slice.call(root.querySelectorAll(".ny__slide"));
+  var tags = [].slice.call(root.querySelectorAll(".ny__tag"));          // список подписей для вертикального экрана
+  var giftsEl = document.getElementById("nyGifts"), tagsEl = root.querySelector(".ny__tags"), legal = document.getElementById("nyLegal");
+  var giftPaths = [].slice.call(root.querySelectorAll(".ny__gift"));
+  var labels = [].slice.call(root.querySelectorAll(".ny__label"));
+  var shines = [].slice.call(root.querySelectorAll(".ny__shine"));
+  var giftsLive = false, giftOn = -1;
+  var scrim = document.getElementById("nyScrim");
+  var hint = document.getElementById("nyHint"), cta = document.getElementById("nyCta");
+
+  // Снег у дома: отдельный лёгкий холст поверх кадра. Идёт сам по себе, при подлёте к окну расходится от центра и гаснет, дальше выключен
+  var SNOW = [92, 128];                     // с какого и по какой кадр снег гаснет
+  var snow = (function () {
+    var c = document.getElementById("nySnow"), x = c.getContext("2d"), fl = [], spr = [], id = 0, last = 0, k = 1, a = 0, zoom = 1, paused = false, sum = 0, cnt = 0, unit = 1;
+    function rnd(p, q) { return p + Math.random() * (q - p); }
+    [0.12, 0.45, 0.7].forEach(function (hard) {   // три снежинки: дальняя мягкая, средняя, ближняя
+      var s = document.createElement("canvas"), g; s.width = s.height = 32; g = s.getContext("2d");
+      var f = g.createRadialGradient(16, 16, 0, 16, 16, 16); f.addColorStop(0, "rgba(255,255,255,1)"); f.addColorStop(hard, "rgba(246,250,255,.85)"); f.addColorStop(1, "rgba(225,236,255,0)");
+      g.fillStyle = f; g.fillRect(0, 0, 32, 32); spr.push(s);
+    });
+    function flake(y) { var d = Math.pow(Math.random(), 1.7); return { x: Math.random(), y: y, d: d, r: (2.1 + d * 7.4) * unit, v: (38 + d * 105) * unit, w: rnd(6, 26), s: rnd(0.35, 1.1), p: rnd(0, 6.28), o: rnd(0.7, 1) * (0.72 + d * 0.2), i: d < 0.25 ? 1 : d < 0.6 ? 2 : 0 }; }
+    function draw(t, dt) {
+      var W = c.width / k, H = c.height / k, i, f, n = fl.length;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+      for (i = 0; i < n; i++) {
+        f = fl[i]; f.y += f.v * dt / H; f.x += (8 + f.d * 16) * dt / W;
+        if (f.y > 1.03) { f = fl[i] = flake(-0.03); }
+        if (f.x > 1.03) f.x -= 1.06;
+        var m = 1 + (zoom - 1) * (0.5 + f.d), px = ((f.x * W + Math.sin(t * f.s + f.p) * f.w) - W / 2) * m + W / 2, py = (f.y * H - H * 0.45) * m + H * 0.45, r = f.r * (1 + (m - 1) * 0.5);
+        x.globalAlpha = f.o; x.drawImage(spr[f.i], (px - r) * k, (py - r) * k, r * 2 * k, r * 2 * k);
+      }
+      x.globalAlpha = 1;
+    }
+    function loop(t) {
+      id = 0; if (a <= 0 || paused) return;
+      var ms = last ? t - last : 0; last = t;
+      if (ms > 0 && ms < 1000) { sum += ms; if (++cnt === 60) { if (sum / cnt > 45) { fl.length = fl.length > 40 ? fl.length >> 1 : 0; } sum = cnt = 0; } }   // слабый компьютер: снега меньше
+      draw(t / 1000, Math.min(0.05, ms / 1000)); id = requestAnimationFrame(loop);
+    }
+    function go() { if (!id && !reduce && a > 0 && !paused) { last = 0; id = requestAnimationFrame(loop); } }
+    return {
+      size: function () {
+        k = Math.min(1, 1280 / vw); unit = Math.max(0.8, Math.min(1.7, vh / 1000)); c.width = Math.round(vw * k); c.height = Math.round(vh * k);
+        var n = Math.round(Math.min(300, 70 + vw * vh / 9500)); fl.length = Math.min(fl.length, n); while (fl.length < n) fl.push(flake(Math.random()));
+        if (a > 0 && !reduce) draw(0, 0);
+      },
+      at: function (p) {                    // p: место в кадрах
+        a = reduce ? 0 : 1 - clamp01((p - SNOW[0]) / (SNOW[1] - SNOW[0])); zoom = 1 + Math.pow(Math.min(p, SNOW[1]) / 100, 2) * 1.1;
+        set(c, "visibility", a > 0 ? "visible" : "hidden"); set(c, "opacity", a.toFixed(3)); go();
+      },
+      pause: function (v) { paused = v; go(); },   // под открытым окном снег стоит: размытие фона пересчитывать дорого
+      on: function () { return !!id; }
+    };
+  })();
+  var prog = document.getElementById("nyProg");
+  var balls = [].slice.call(prog.querySelectorAll(".ny-prog__ball")), ballAt = [], holdMid = [];
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Экран загрузки «Клюква»: цистерна наполняется по мере загрузки кадров, гирлянда зажигается по борту, на 100% машина уезжает и открывает дом
+  var loader = (function () {
+    var el = document.getElementById("nyLoader"), car = document.getElementById("nyLoadCar"), cv = document.getElementById("nyLoadLiq"), g = cv.getContext("2d"),
+        pct = document.getElementById("nyLoadPct"), cap = document.getElementById("nyLoadCap"), glow = el.querySelector(".ny-load__glow"), lamps = document.querySelectorAll("#nyLoadLamps use");
+    var /*LOAD*/TANK = "M116.7 86.5H663.6C681.2 86.5 692.4 104.1 692.4 156.9C692.4 208 682.8 225.6 665.2 225.6H519.7C506.9 225.6 500.5 230.4 495.7 236.8C492.5 241.6 486.1 244.8 476.5 244.8H118.3C97.5 244.8 84.8 219.2 84.8 165.7C84.8 112.1 97.5 86.5 116.7 86.5Z", STAR = [[0.0,-0.56],[0.14,-0.19],[0.53,-0.17],[0.23,0.07],[0.33,0.45],[0.0,0.24],[-0.33,0.45],[-0.23,0.07],[-0.53,-0.17],[-0.14,-0.19]],
+      STARS = [[81,0.17,16.7],[152,0.26,12.4],[232,0.46,16.7],[303,0.56,12.4],[383,0.75,16.7],[454,0.85,12.4],[534,0.21,16.7],[605,0.3,12.4],[685,0.5,16.7],[129,0.59,12.4]],
+      DOTS = [[218,0.83,3.5,0.46,0],[358,0.69,2.9,0.6,0],[499,0.55,2.3,0.74,0],[640,0.41,1.7,0.88,1],[293,0.13,3.4,0.46,0],[434,0.83,2.9,0.6,0],[575,0.7,2.3,0.74,1],[88,0.56,1.7,0.88,0],[369,0.28,3.4,0.46,0],[510,0.14,2.8,0.6,1],[650,0.84,2.2,0.74,0],[163,0.7,1.6,0.88,0],[445,0.43,3.4,0.46,1],[585,0.29,2.8,0.6,0],[98,0.15,2.2,0.74,0],[239,0.85,1.6,0.88,0],[520,0.57,3.3,0.46,0],[661,0.43,2.7,0.6,0],[174,0.29,2.2,0.74,0],[314,0.16,1.6,0.88,1],[596,0.72,3.3,0.46,0],[108,0.58,2.7,0.6,0],[249,0.44,2.1,0.74,1],[390,0.3,1.5,0.88,0],[671,0.86,3.3,0.46,0],[184,0.72,2.7,0.6,1],[325,0.59,2.1,0.74,0],[465,0.45,1.5,0.88,0],[119,0.17,3.2,0.46,1],[260,0.87,2.6,0.6,0],[400,0.73,2.0,0.74,0],[541,0.59,1.5,0.88,0],[195,0.32,3.2,0.46,0],[335,0.18,2.6,0.6,0],[476,0.88,2.0,0.74,0],[617,0.74,1.4,0.88,1],[270,0.46,3.2,0.46,0],[411,0.32,2.6,0.6,0]]/*/LOAD*/;
+    var FLOOR = 244.8, X0 = 80, X1 = 698, L = 156.7;          // дно цистерны, края рисунка и длина волны
+    var tank = new Path2D(TANK), star = new Path2D(), halo = g.createRadialGradient(0, 0, 0, 0, 0, 1), goal = 0, p = 0, shown = 0, lit = 0, full = 0, last = 0, t = 0, k = 0, gone = false;
+    STAR.forEach(function (q, i) { star[i ? "lineTo" : "moveTo"](q[0], q[1]); }); star.closePath();
+    halo.addColorStop(0, "rgba(255,224,138,.95)"); halo.addColorStop(.45, "rgba(255,224,138,.36)"); halo.addColorStop(1, "rgba(255,224,138,0)");
+    function size() { k = car.clientWidth / 974 * Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(618 * k); cv.height = Math.round(170 * k); draw(); }
+    function wave(y, a, x0, v) { g.beginPath(); for (var x = X0; x <= X1; x += 6) g.lineTo(x, y + a * Math.sin(6.2832 * (x - x0 - v * t) / L)); }
+    function pool(fill) { g.lineTo(X1, 252); g.lineTo(X0, 252); g.closePath(); g.fillStyle = fill; g.fill(); }
+    // место пузырька: глубина d (0 у поверхности, 1 у дна), со временем всплывает и начинает снова от дна
+    function rise(d, v, H) { d = (d - v * t / Math.max(H, 40)) % 1; return d < 0 ? d + 1 : d; }
+    function draw() {
+      var y = 257.1 - 189 * p, H = FLOOR - y, q, i, d, a, s;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); if (H < -4) return;
+      g.setTransform(k, 0, 0, k, -X0 * k, -80 * k); g.save(); g.clip(tank); g.lineJoin = "round";
+      wave(y - 5.8, -3.45, 104, -24); pool("rgba(255,172,119,.83)");
+      q = g.createLinearGradient(0, y - 3.4, 0, 250.8); q.addColorStop(0, "#ff7972"); q.addColorStop(.12, "#ff4341"); q.addColorStop(.54, "#ea123a"); q.addColorStop(1, "#940622");
+      wave(y, 3.38, 71.2, 38); pool(q);
+      wave(y, 3.38, 71.2, 38); g.strokeStyle = "rgba(255,156,83,.2)"; g.lineWidth = 15; g.stroke(); g.lineWidth = 9; g.stroke(); g.strokeStyle = "#fffad4"; g.lineWidth = 2.9; g.stroke();
+      if (H > 12) {
+        for (i = 0; i < DOTS.length; i++) {
+          q = DOTS[i]; d = rise(q[1], 13 + q[2] * 3, H); a = Math.min(1, d * H / 7, (1 - d) * 9);
+          s = q[0] + (t ? Math.sin(t * 1.7 + i) * 2 : 0);
+          if (q[4]) { g.save(); g.globalAlpha = Math.max(0, a * .6); g.translate(s, y + d * H); g.scale(q[2] + 5, q[2] + 5); g.fillStyle = halo; g.fillRect(-1, -1, 2, 2); g.restore(); }
+          g.fillStyle = "rgba(255,255,230," + (a * q[3]).toFixed(3) + ")"; g.beginPath(); g.arc(s, y + d * H, q[2], 0, 6.2832); g.fill();
+        }
+        g.lineWidth = .036; g.strokeStyle = "#fff";
+        for (i = 0; i < STARS.length; i++) {
+          q = STARS[i]; d = rise(q[1], 9, H); g.save(); g.globalAlpha = Math.max(0, Math.min(1, d * H / 9, (1 - d) * 9));
+          g.translate(q[0], y + d * H); s = q[2] * (1 + Math.sin(t * 2.6 + i * 1.9) * .08); g.scale(s, s);
+          g.fillStyle = halo; g.fillRect(-1, -1, 2, 2); g.rotate(Math.sin(t * .8 + i) * .12); g.fillStyle = "#fff3b8"; g.fill(star); g.stroke(star); g.restore();
+        }
+      }
+      g.restore();
+    }
+    function step(now) {
+      if (gone) return;
+      var dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; if (!reduce) t += dt;
+      var left = goal - p, n;
+      if (left > 0) p = Math.min(goal, p + Math.max(Math.min(left * 5, .9), .25) * dt);   // бак наливается не быстрее, чем за секунду с небольшим, даже если всё уже в памяти браузера
+      n = Math.floor(p * 100 + .001);
+      if (n !== shown) {
+        shown = n; pct.textContent = n + "%"; el.setAttribute("aria-valuenow", n); glow.style.opacity = (p < .5 ? p * 1.3 : .3 + p * .7).toFixed(2);
+        n = n >= 100 ? "Поехали!" : n >= 8 ? "Заправляем праздник" : "Готовимся к рейсу"; if (cap.textContent !== n) cap.textContent = n;
+        for (n = Math.floor(p * lamps.length + .5); lit < n; lit++) lamps[lit].classList.add("is-on");
+      }
+      if (p >= 1) {
+        if (!full) { full = now; el.classList.add("is-full"); }
+        else if (now - full > 600 && !el.classList.contains("is-go")) { el.classList.add("is-go"); snow.pause(false); }
+        if (now - full > 1650) { gone = true; el.parentNode.removeChild(el); window.removeEventListener("resize", size); return; }
+      }
+      draw(); requestAnimationFrame(step);
+    }
+    function hold(e) { if (!el.classList.contains("is-go")) e.preventDefault(); }   // пока идёт загрузка, страницу не листаем
+    el.addEventListener("wheel", hold, { passive: false }); el.addEventListener("touchmove", hold, { passive: false });
+    window.addEventListener("resize", size); snow.pause(true); size(); requestAnimationFrame(step);
+    return { set: function (v) { goal = Math.max(goal, v); }, gone: function () { return gone; } };
+  })();
+
+  var blobs = [], tries = [], state = [], sheets = [], dec = [], decoding = 0, dir = 1, hi = {}, loaded = 0, inflight = 0, ready = false;
+  var segs = [], total = 0, vw = 0, vh = 0, cover = { x: 0, y: 0, w: 0, h: 0 };
+  var cur = 0, target = 0, raf = 0, sy = 0, ty = 0, vel = 0, lastT = 0, level = 0, slowSum = 0, slowN = 0;
+  var toGifts = false, stage = root.querySelector(".ny__stage"), drawnPos = -1, drawnX = 0, drawnImg = -1, hiT = 0, hiA = 0, misses = 0;
+
+  var FILES = Math.ceil(N / PER);
+  function name(k) { return DIR + ("000" + k).slice(-4) + ".webp"; }
+  function fileOf(i) { return Math.floor(i / PER); }
+  function frameOk(i) { return i >= 0 && i < N && !!sheets[fileOf(i)]; }
+  // Темп: в ленте шаги между кадрами неровные (1-2-1-2), таблица возвращает движение на гладкую кривую. BACK = обратная таблица
+  var WARP = [], BACK = [];
+  (function () {
+    var i, q = 0;
+    for (i = 0; i < N; i++) WARP[i] = i + MAP.warp[i] / 100;
+    for (i = 0; i < N; i++) {
+      while (q < N - 2 && WARP[q + 1] < i) q++;
+      BACK[i] = Math.min(N - 1, Math.max(0, q + (i - WARP[q]) / ((WARP[q + 1] - WARP[q]) || 1)));
+    }
+    STOPS.forEach(function (s) { BACK[s] = s; });
+  })();
+  function warp(q) { var i = Math.min(N - 2, Math.floor(q)); return WARP[i] + (WARP[i + 1] - WARP[i]) * (q - i); }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+  // Шкала скролла: движение до стоп-кадра, удержание, движение, удержание...
+  function buildTimeline() {
+    segs = []; total = 0;
+    var from = 0;
+    STOPS.forEach(function (stop, k) {
+      var move = (stop - from) * PX_PER_FRAME;
+      segs.push({ type: "move", a: from, b: stop, start: total, len: move }); total += move;
+      var hold = Math.round(vh * HOLD_VH[k]);
+      segs.push({ type: "hold", stop: k, frame: stop, start: total, len: hold }); total += hold;
+      from = stop;
+    });
+    root.style.height = (total + vh) + "px";
+    // шары на шкале стоят там, где начинается удержание стоп-кадра
+    segs.forEach(function (s) { if (s.type === "hold") { ballAt[s.stop] = total ? s.start / total : 0; holdMid[s.stop] = s.start + s.len / 2; } });
+    balls.forEach(function (b, k) { b.style.top = (ballAt[k] * 100).toFixed(2) + "%"; });
+  }
+
+  function resize() {
+    vw = window.innerWidth; vh = window.innerHeight;
+    var s = Math.max(vw / FW, vh / FH);   // кадр заполняет экран целиком (cover)
+    // больше точек, чем есть в кадре, рисовать незачем: растянет сам браузер
+    var dpr = Math.min(window.devicePixelRatio || 1, 2, RES[level] / s);
+    canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
+    cover.w = FW * s; cover.h = FH * s; cover.x = (vw - cover.w) / 2; cover.y = (vh - cover.h) / 2;
+    snow.size();
+    placeGifts();
+    buildTimeline();
+    drawnPos = -1;
+    update(true);
+  }
+
+  function focusAt(f) {
+    for (var i = 1; i < FOCUS.length; i++) {
+      var a = FOCUS[i - 1], b = FOCUS[i];
+      if (f <= b[0]) return a[1] + (b[1] - a[1]) * (f - a[0]) / (b[0] - a[0]);
+    }
+    return FOCUS[FOCUS.length - 1][1];
+  }
+  function coverX(f) { return Math.min(0, Math.max(vw - cover.w, vw / 2 - focusAt(f) * cover.w)); }
+
+  function ok(img) { return !!(img && img.width); }
+  function put(img, x, k, alpha) { ctx.globalAlpha = alpha; ctx.drawImage(img, x * k, cover.y * k, cover.w * k, cover.h * k); }
+  function putFrame(i, x, k, alpha) {      // кадр вырезается из своего файла
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sheets[fileOf(i)], 0, (i % PER) * (FH + 2 * PAD) + PAD, FW, FH, x * k, cover.y * k, cover.w * k, cover.h * k);
+  }
+  function pos() {                        // позиция в кадрах; погрешность вычислений у целого кадра убираем
+    var r = Math.round(cur);
+    return Math.min(N - 1, Math.max(0, Math.abs(cur - r) < 1e-3 ? r : cur));
+  }
+  function hiPending() { var p = pos(); return p === Math.floor(p) && ok(hi[p]) && hiA < 1; }
+
+  // Если нужный кадр ещё не раскодирован, показываем ближайший готовый
+  function nearest(i) {
+    for (var d = 1; d < 60; d++) {
+      if (frameOk(i - d * dir)) return i - d * dir;
+      if (frameOk(i + d * dir)) return i + d * dir;
+    }
+    return -1;
+  }
+
+  // Между двумя кадрами картинка достраивается по карте движения: каждая точка едет по своему пути, поэтому нет ни ступенек, ни двоения.
+  // Останавливается картинка всегда на целом кадре (см. goal)
+  function draw() {
+    var p = pos(), i0 = Math.floor(p), fr = p - i0, a = i0, x = coverX(p);
+    if (!frameOk(a)) { a = nearest(i0); fr = 0; misses++; }
+    if (a < 0) {                          // кадры рядом ещё не пришли: на стоп-кадре хватает его чёткой картинки
+      if (p !== i0 || !ok(hi[i0])) return;
+      hiT = -1e9; hiA = 1;
+      if (GL) GL.draw(-1, 0, x, i0); else if (ctx) { put(hi[i0], x, canvas.width / vw, 1); ctx.globalAlpha = 1; }
+      drawnPos = p; drawnX = x; drawnImg = -1; return;
+    }
+    if (fr < 0.004 || !frameOk(i0 + 1)) fr = 0;
+    var still = fr === 0 && p === i0 && ok(hi[i0]);
+    if (still) {                          // на стоп-кадре чёткая картинка проявляется за треть секунды
+      if (!hiT) hiT = performance.now();
+      hiA = reduce ? 1 : clamp01((performance.now() - hiT) / HI_FADE);
+    } else { hiT = 0; hiA = 0; }
+    if (GL) GL.draw(a, fr, x, still ? i0 : -1);
+    else if (ctx) {
+      var k = canvas.width / vw;
+      putFrame(a, x, k, 1);
+      if (fr) putFrame(i0 + 1, x, k, fr);
+      if (still) put(hi[i0], x, k, hiA);
+      ctx.globalAlpha = 1;
+    }
+    drawnPos = p; drawnX = x; drawnImg = a;
+  }
+
+  var VERT = "#version 300 es\nin vec2 q; uniform vec4 rect; out vec2 uv; void main(){ uv = q * rect.xy + rect.zw; gl_Position = vec4(q.x * 2. - 1., 1. - q.y * 2., 0., 1.); }";
+  var FRAG = "#version 300 es\nprecision highp float; in vec2 uv; out vec4 o;" +
+    "uniform sampler2D A, B, M, H; uniform vec2 cell, ms, as, fs; uniform float sc, t, ha, sharp;" +
+    // движение точки u между кадрами A и B, в долях кадра
+    "vec2 flow(vec2 u){ vec2 c = (cell + clamp(u * ms, vec2(.5), ms - .5)) / as; return (texture(M, c).rg * 255. - 128.) / 127. * sc / fs; }" +
+    // точка кадра с лёгкой резкостью: без ореолов, потому что не выходит за пределы соседних точек
+    "vec3 smp(sampler2D s, vec2 u){ vec3 c = texture(s, u).rgb; vec2 d = 1. / fs;" +
+    " vec3 n = texture(s, u - vec2(0., d.y)).rgb, z = texture(s, u + vec2(0., d.y)).rgb, e = texture(s, u + vec2(d.x, 0.)).rgb, w = texture(s, u - vec2(d.x, 0.)).rgb;" +
+    " return clamp(c + (c - (n + z + e + w) * .25) * sharp * 2., min(c, min(min(n, z), min(e, w))) - .015, max(c, max(max(n, z), max(e, w))) + .015); }" +
+    "float inside(vec2 u){ vec2 s = step(vec2(0.), u) * step(u, vec2(1.)); return s.x * s.y; }" +
+    "void main(){ vec3 c; if (t <= 0.) c = smp(A, uv); else {" +
+    " vec2 f = flow(uv); f = flow(uv - f * t); f = flow(uv - f * t); vec2 ua = uv - f * t, ub = uv + f * (1. - t);" +
+    " vec3 a = smp(A, ua), b = smp(B, ub);" +
+    // где кадры не сошлись (что-то открылось или закрылось), берём ближайший, чтобы не двоилось; за краем кадра берём тот, где точка есть
+    " float bad = clamp(dot(abs(a - b), vec3(1.)) * 2.5 - .2, 0., 1.), w = mix(t, smoothstep(.38, .62, t), bad), ia = inside(ua), ib = inside(ub);" +
+    " if (ia != ib) w = ib; c = mix(a, b, w); }" +
+    " if (ha > 0.) c = mix(c, texture(H, uv).rgb, ha); o = vec4(c, 1.); }";
+
+  // Рисование на видеокарте. Кадры лежат в нескольких сменных текстурах, рисовать остаётся один прямоугольник
+  function makeGL() {
+    gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: !window.__nyForceGL });
+    if (!gl) return null;
+    // «Видеокарта», которую изображает процессор, медленнее простого 2D: от неё отказываемся
+    var info = gl.getExtension("WEBGL_debug_renderer_info"), card = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    if (!window.__nyForceGL && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(card)) return null;
+    var U = {}, slots = [], POOL = 8, maps = [], his = {}, CELL = FH + 2 * PAD, stamp = 0;
+    function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+    function tex(w, h) {
+      var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+      [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (p) { gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]); });
+      return t;
+    }
+    function fill(img, w, h, row) { gl.pixelStorei(gl.UNPACK_SKIP_ROWS, row || 0); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); }
+    var pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { if (window.console) console.warn("ny gl", gl.getProgramInfoLog(pr)); return null; }
+    gl.useProgram(pr);
+    ["rect", "A", "B", "M", "H", "cell", "ms", "as", "fs", "sc", "t", "ha", "sharp"].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    var q = gl.getAttribLocation(pr, "q"); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    ["A", "B", "M", "H"].forEach(function (n, i) { gl.uniform1i(U[n], i); });
+    gl.uniform2f(U.fs, FW, FH); gl.uniform2f(U.ms, MAP.w, MAP.h);
+    for (var i = 0; i < POOL; i++) slots.push({ t: tex(FW, FH), f: -1, used: 0 });
+    var none = tex(1, 1);
+    function find(f) { for (var i = 0; i < POOL; i++) if (slots[i].f === f) return slots[i]; return null; }
+    // кадр в текстуру: занимаем ту, которой дольше всего не пользовались
+    function put1(f) {
+      var s = find(f);
+      if (!s) {
+        s = slots.reduce(function (a, b) { return b.used < a.used ? b : a; });
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.t); s.f = f;
+        fill(sheets[fileOf(f)], FW, FH, (f % PER) * CELL + PAD); GL.uploads++;
+      }
+      s.used = ++stamp; return s.t;
+    }
+    function bind(unit, t) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t || none); }
+    return {
+      uploads: 0,
+      has: function (f) { return !!find(f); },
+      map: function (k, img) { maps[k] = { t: tex(img.width, img.height), w: img.width, h: img.height }; fill(img, img.width, img.height); },
+      hi: function (k, img) { his[k] = tex(img.width, img.height); fill(img, img.width, img.height); },
+      ahead: function (f) { if (f >= 0 && f < N && sheets[fileOf(f)] && !find(f)) { put1(f); return true; } return false; },
+      draw: function (a, fr, x, hiK) {
+        var ta = a < 0 ? none : put1(a), tb = fr ? put1(a + 1) : ta, m = a < 0 ? null : maps[Math.floor(a / MAP.per)], j = Math.max(0, a) % MAP.per;
+        bind(0, ta); bind(1, tb); bind(2, m && m.t); bind(3, his[hiK]);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform4f(U.rect, vw / cover.w, vh / cover.h, -x / cover.w, -cover.y / cover.h);
+        gl.uniform2f(U.cell, j % MAP.cols * MAP.w, Math.floor(j / MAP.cols) * MAP.h); gl.uniform2f(U.as, m ? m.w : 1, m ? m.h : 1);
+        gl.uniform1f(U.sc, m && fr ? MAP.scale[a] : 0); gl.uniform1f(U.t, fr); gl.uniform1f(U.sharp, SHARP);
+        gl.uniform1f(U.ha, his[hiK] ? hiA : 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    };
+  }
+  // Некоторые браузеры не умеют брать из картинки только часть строк. Проверяем на картинке в две строки: красная и зелёная
+  function glWorks(done) {
+    try {
+      var d = new ImageData(new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255]), 1, 2);
+      createImageBitmap(d).then(function (b) {
+        var t = gl.createTexture(), px = new Uint8Array(4), fb = gl.createFramebuffer();
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1);
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.deleteTexture(t); gl.deleteFramebuffer(fb); done(px[1] > 200 && px[0] < 50);
+      }, function () { done(false); });
+    } catch (e) { done(false); }
+  }
+  function use2d() {                      // холст, на котором уже был WebGL, под 2D не годится: ставим новый
+    if (gl) { var c = canvas.cloneNode(false); canvas.parentNode.replaceChild(c, canvas); canvas = c; }
+    gl = GL = null; ctx = canvas.getContext("2d");
+  }
+  function startGL() {
+    GL = makeGL();
+    if (!GL) { use2d(); return; }
+    var maps = Math.ceil((N - 1) / MAP.per), k;
+    function map(k) {
+      fetch(DIR_M + k + ".webp").then(function (r) { return r.blob(); })
+        .then(function (b) { return createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" }); })
+        .then(function (img) { if (GL) GL.map(k, img); img.close(); }, function () {});
+    }
+    for (k = 0; k < maps; k++) map(k);
+    for (k in hi) GL.hi(k, hi[k]);
+  }
+  startGL();
+  if (gl) {
+    glWorks(function (good) { if (!good) { use2d(); resize(); } });
+    canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); GL = null; });
+    canvas.addEventListener("webglcontextrestored", function () { startGL(); resize(); });
+  }
+
+  function frameAt(y, vis) {
+    var f = STOPS[STOPS.length - 1];
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      if (y < s.start || y > s.start + s.len) continue;
+      var t = s.len ? (y - s.start) / s.len : 0;
+      if (s.type === "move") {
+        f = s.a + (s.b - s.a) * t;
+        var next = segs[i + 1], prev = segs[i - 1];
+        if (vis && next) vis[next.stop] = Math.max(vis[next.stop], clamp01(1 - (s.start + s.len - y) / FADE));
+        if (vis && prev) vis[prev.stop] = Math.max(vis[prev.stop], clamp01(1 - (y - s.start) / FADE));
+      } else {
+        f = s.frame; if (vis) vis[s.stop] = 1;
+      }
+      break;
+    }
+    return warp(f);
+  }
+  // Куда едет картинка: в точку скролла, но так, чтобы остановиться ровно на целом кадре
+  function goal(y) {
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      if (y > s.start + s.len) continue;
+      if (s.type === "hold" || !s.len) return y;
+      var q = s.a + (s.b - s.a) * (y - s.start) / s.len, p = Math.min(s.b, Math.max(s.a, Math.round(warp(q))));
+      return s.start + (BACK[p] - s.a) / (s.b - s.a) * s.len;
+    }
+    return y;
+  }
+
+  // Кадры раскодируются заранее в фоне (createImageBitmap) только вокруг текущего места,
+  // поэтому браузеру не приходится раскодировать картинку в момент отрисовки, и скролл не дёргается
+  function warm(i) {
+    var lo = Math.max(0, i - (dir > 0 ? BEHIND : AHEAD)), hi2 = Math.min(N - 1, i + (dir > 0 ? AHEAD : BEHIND));
+    var fLo = fileOf(lo), fHi = fileOf(hi2), c = fileOf(i), d, k;
+    for (k = 0; k < sheets.length; k++) {   // далёкие кадры отпускаем, чтобы не занимать память
+      if (sheets[k] && (k < fLo - 1 || k > fHi + 1)) { sheets[k].close(); sheets[k] = null; }
+    }
+    for (d = 0; decoding < DEC_PAR && d <= fHi - fLo + 1; d++) {
+      var order = dir > 0 ? [c + d, c - d] : [c - d, c + d];
+      for (var o = 0; o < 2 && decoding < DEC_PAR; o++) {
+        k = order[o];
+        if (k < fLo || k > fHi || sheets[k] || dec[k] || state[k] !== 2) continue;
+        decode(k);
+      }
+    }
+  }
+  function decode(k) {
+    dec[k] = 1; decoding++;
+    createImageBitmap(blobs[k]).then(function (bmp) {
+      dec[k] = 0; decoding--;
+      var c = fileOf(Math.round(pos()));
+      if (Math.abs(k - c) * PER > AHEAD + PER * 2) { bmp.close(); } else { sheets[k] = bmp; }
+      if (Math.abs(k - c) <= 1 && !raf) { drawnPos = -1; render(sy); }
+      warm(Math.round(cur));
+    }, function () { dec[k] = 0; decoding--; });
+  }
+
+  // Стили пишем, только когда значение поменялось: лишняя запись заставляет браузер пересчитывать страницу
+  function set(el, prop, v) {
+    var c = el.__ny || (el.__ny = {}); if (c[prop] === v) return;
+    c[prop] = v; if (prop.charAt(0) === "-") el.style.setProperty(prop, v); else el.style[prop] = v;
+  }
+
+  // Картинка и тексты считаются от одной сглаженной позиции, поэтому не расходятся
+  function render(y) {
+    var vis = [0, 0, 0];
+    cur = frameAt(y, vis);
+    var maxVis = 0;
+    slides.forEach(function (el, k) {
+      var v = vis[k]; if (v > maxVis) maxVis = v;
+      set(el, "opacity", v.toFixed(3)); set(el, "visibility", v > 0 ? "visible" : "hidden");   // невидимые слои выключаем, чтобы не тратить на них время
+      set(el, "transform", "translateY(" + ((1 - v) * 24).toFixed(1) + "px)");
+    });
+    tags.forEach(function (el, k) {
+      set(el, "--v", clamp01(vis[2] * 1.6 - k * 0.15).toFixed(3));
+    });
+    set(giftsEl, "--v", clamp01(vis[2] * 1.4 - 0.2).toFixed(3));
+    set(legal, "--v", clamp01(vis[2] * 1.4 - 0.2).toFixed(3));
+    [giftsEl, legal, tagsEl].forEach(function (el) { set(el, "visibility", vis[2] > 0 ? "visible" : "hidden"); });
+    set(cta, "--g", clamp01(vis[2] * 3).toFixed(3)); cta.classList.toggle("is-off", vis[2] > 0.33);
+    set(scrim, "visibility", maxVis > 0 ? "visible" : "hidden");
+    var live = vis[2] > 0.95;
+    if (live !== giftsLive) { giftsLive = live; giftsEl.classList.toggle("is-live", live); tagsEl.classList.toggle("is-live", live); legal.classList.toggle("is-live", live); if (!live) light(-1); }
+    set(scrim, "opacity", maxVis.toFixed(3));
+    var pr = total ? y / total : 0;
+    set(prog, "--p", pr.toFixed(4));
+    balls.forEach(function (b, k) { var on = pr >= ballAt[k] - 0.002; if (on !== b.classList.contains("is-on")) b.classList.toggle("is-on", on); });
+    var p = pos();
+    if (p !== drawnPos || Math.abs(coverX(p) - drawnX) > 0.5 || hiPending() || (drawnImg !== Math.floor(p) && frameOk(Math.floor(p)))) draw();
+    snow.at(cur);
+    warm(Math.round(cur));
+  }
+
+  function busy() { return sy !== ty || hiPending(); }
+
+  function update(force) {
+    ty = goal(Math.min(Math.max(-root.getBoundingClientRect().top, 0), total));
+    target = frameAt(ty, null);
+    set(hint, "opacity", ty < 40 ? "1" : "0");
+    if (force || reduce) { sy = ty; vel = 0; render(sy); }
+    if (ty !== sy) dir = ty > sy ? 1 : -1;
+    if (busy() && !raf) { lastT = 0; raf = requestAnimationFrame(tick); }
+    pump(); warm(Math.round(cur));
+  }
+
+  // Картинка идёт за скроллом на пружине без отскока: разгоняется и тормозит мягко, щелчки колеса сливаются в одно движение
+  function tick(t) {
+    raf = 0;
+    var raw = lastT ? t - lastT : 0, dt = raw ? Math.min(0.1, raw / 1000) : 1 / 60; lastT = t;
+    var d = sy - ty, m = (vel + OMEGA * d) * dt, e = Math.exp(-OMEGA * dt);
+    vel = (vel - OMEGA * m) * e; sy = ty + (d + m) * e;
+    if (sy < 0 || sy > total) { sy = sy < 0 ? 0 : total; vel = 0; }
+    if (Math.abs(sy - ty) < 0.25 && Math.abs(vel) < 6) { sy = ty; vel = 0; }
+    render(sy);
+    // следующие кадры отправляем на видеокарту заранее, по одному за раз
+    if (GL && sy !== ty) { var c = Math.floor(cur), step = dir > 0 ? 1 : -1, u = dir > 0 ? c + 2 : c - 1; for (var i = 0; i < 3; i++, u += step) if (GL.ahead(u)) break; }
+    if (raw) pace(raw);
+    if (busy()) raf = requestAnimationFrame(tick);
+  }
+  // Видеокарта не успевает: рисуем меньше точек, а если и это не помогло, переходим на простой вариант. Обратно не возвращаемся, чтобы картинка не прыгала
+  function pace(ms) {
+    if (!GL || window.__nyForceGL || ms > 1000) return;
+    slowSum += ms; slowN++;
+    var avg = slowSum / slowN;
+    if (slowN < (avg > 70 ? 12 : 90)) return;
+    if (avg > 70 || (avg > 40 && level === RES.length - 1)) { use2d(); level = 1; resize(); }
+    else if (avg > 24 && level < RES.length - 1) { level++; resize(); }
+    slowSum = slowN = 0;
+  }
+
+  // Кадры грузятся очередью: сначала те, что впереди текущего места, потом остальные
+  function next() {
+    var c = fileOf(Math.max(0, Math.round(target) - 6)), j;
+    for (j = c; j < FILES; j++) if (!state[j]) return j;
+    for (j = c - 1; j >= 0; j--) if (!state[j]) return j;
+    return -1;
+  }
+  function pump() {
+    while (inflight < PARALLEL) {
+      var i = next(); if (i < 0) return;
+      load(i);
+    }
+  }
+  function load(i) {
+    state[i] = 1; inflight++;
+    var done = function () {
+      inflight--; loaded++;
+      checkReady(); warm(Math.round(cur)); pump();
+    };
+    fetch(name(i)).then(function (r) { if (!r.ok) throw r.status; return r.blob(); })
+      .then(function (b) { blobs[i] = b; state[i] = 2; done(); }, function () {
+        tries[i] = (tries[i] || 0) + 1;     // сеть моргнула: пробуем файл ещё дважды, прежде чем сдаться
+        if (tries[i] < 3) { inflight--; setTimeout(function () { state[i] = 0; pump(); }, 600 * tries[i]); pump(); } else { state[i] = 3; done(); }
+      });
+  }
+  function checkReady() {
+    if (ready) return;
+    var c = Math.round(target), need = Math.min(N - 1, c + START_BUF), have = 0, want = 0;
+    for (var j = c; j <= need; j++) { want++; if (state[fileOf(j)] >= 2) have++; }
+    loader.set(have / want);
+    if (have >= want) { ready = true; update(true); }
+  }
+
+  Object.keys(HI).forEach(function (i) {
+    fetch(HI[i]).then(function (r) { return r.blob(); }).then(createImageBitmap)
+      .then(function (bmp) { hi[i] = bmp; if (GL) GL.hi(i, bmp); drawnPos = -1; update(false); if (!raf) render(sy); if (toGifts) goGifts(); }, function () {});
+  });
+
+  // Слой подарков ставим ровно поверх последнего кадра, надписи подгоняем под размер бирок
+  function placeGifts() {
+    var s = giftsEl.style;
+    s.left = coverX(STOPS[STOPS.length - 1]) + "px"; s.top = cover.y + "px";
+    s.width = cover.w + "px"; s.height = cover.h + "px";
+    fitLabels();
+  }
+  function fitLabels() {
+    labels.forEach(function (el) {
+      var sp = el.firstChild, fs = el.clientHeight * 0.4;
+      sp.style.setProperty("--fs", fs + "px");
+      while (fs > 6 && (sp.scrollHeight > sp.clientHeight + 1 || sp.scrollWidth > sp.clientWidth + 1)) { fs *= 0.94; sp.style.setProperty("--fs", fs + "px"); }
+      // при наведении бирка приближается так, чтобы текст читался не мельче 20px
+      el.style.setProperty("--zoom", Math.max(1.35, Math.min(2.4, 20 / fs)).toFixed(2));
+    });
+  }
+  // Подарок и его бирка загораются вместе: при наведении мышью или по касанию
+  function light(k) {
+    if (k === giftOn) return;
+    giftOn = k;
+    giftPaths.forEach(function (p, i) { p.classList.toggle("is-on", i === k); });
+    labels.forEach(function (l, i) { l.classList.toggle("is-on", i === k); });
+    shines.forEach(function (l, i) { l.classList.toggle("is-on", i === k); });
+  }
+  giftPaths.concat(labels).forEach(function (el) {
+    var k = +el.dataset.k;
+    el.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") light(k); });
+    el.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && giftOn === k) light(-1); });
+    el.addEventListener("click", function () { light(k); openGift(k); });
+  });
+  tags.forEach(function (el) { el.addEventListener("click", function () { openGift(-1, el.textContent); }); });
+
+  // Клик по шару на шкале: плавно к середине стоп-кадра
+  balls.forEach(function (b, k) {
+    b.addEventListener("click", function () {
+      var top = root.getBoundingClientRect().top + window.pageYOffset + holdMid[k];
+      window.scrollTo({ top: top, behavior: reduce ? "auto" : "smooth" });
+    });
+  });
+
+  // Окно подарка: промокод и номер телефона для связи
+  // окна переносим в конец страницы: внутри блоков Тильды на них действовали бы её стили ссылок и слоёв
+  ["nyModal", "nyDoc"].forEach(function (id) { document.body.appendChild(document.getElementById(id)); });
+  var modal = document.getElementById("nyModal"), mGift = document.getElementById("nyModalGift");
+  var phone = modal.querySelector(".ny-modal__phone"), err = modal.querySelector(".ny-modal__err"), form = modal.querySelector("form");
+  var copyBtn = modal.querySelector(".ny-modal__copy"), promoEl = document.getElementById("nyPromo"), closed = promoEl.textContent, promo = "Энергомаш2026", chosen = -1, lastFocus = null, got = {};   // got: по этим подаркам заявка уже ушла, второй раз номер не спрашиваем
+  function openGift(k, text) {
+    chosen = k; lastFocus = document.activeElement;
+    mGift.textContent = text || labels[k].textContent;
+    modal.classList.remove("is-sent"); promoEl.textContent = closed; if (got[mGift.textContent]) reveal(got[mGift.textContent]); err.textContent = ""; phone.classList.remove("is-bad");
+    modal.classList.add("is-open"); snow.pause(true);
+    setTimeout(function () { (modal.classList.contains("is-sent") ? copyBtn : phone).focus({ preventScroll: true }); }, 60);
+  }
+  // «Получить подарок»: сразу на сцену с Сантой. Весь путь не пролистываем (кадры могли ещё не загрузиться), прошлая картинка мягко тает поверх новой
+  function goGifts() {
+    var k = STOPS.length - 1, last = STOPS[k], shot;
+    if (!ok(hi[last]) && !frameOk(last)) { toGifts = true; return; }   // картинки Санты ещё нет: поедем, как только придёт
+    toGifts = false;
+    if (!reduce) {
+      drawnPos = -1; draw();                                           // снимок берём сразу после рисования, иначе холст видеокарты уже пуст
+      shot = document.createElement("canvas"); shot.width = canvas.width; shot.height = canvas.height; shot.className = "ny__shot";
+      var s = shot.getContext("2d"), sn = document.getElementById("nySnow"); s.drawImage(canvas, 0, 0);
+      if (sn.style.visibility !== "hidden") { s.globalAlpha = +sn.style.opacity || 1; s.drawImage(sn, 0, 0, shot.width, shot.height); }
+      sn.parentNode.insertBefore(shot, sn.nextSibling); stage.classList.add("is-cut");
+    }
+    window.scrollTo(0, root.getBoundingClientRect().top + window.pageYOffset + holdMid[k]); update(true);
+    if (shot) {
+      shot.getBoundingClientRect(); shot.style.opacity = 0;
+      setTimeout(function () { shot.parentNode.removeChild(shot); shot.width = 0; if (!stage.querySelector(".ny__shot")) stage.classList.remove("is-cut"); }, 600);
+    }
+  }
+  cta.addEventListener("click", goGifts);
+  function closeGift() {
+    modal.classList.remove("is-open"); snow.pause(false); light(-1);
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+  modal.addEventListener("click", function (e) { if (e.target === modal) closeGift(); });
+  modal.querySelector(".ny-modal__close").addEventListener("click", closeGift);
+  document.addEventListener("keydown", function (e) { if (e.key !== "Escape") return; if (doc.classList.contains("is-open")) closeDoc(); else if (modal.classList.contains("is-open")) closeGift(); });
+  // Документ открывается поверх страницы; Ctrl+клик или средняя кнопка открывают его отдельной вкладкой
+  var doc = document.getElementById("nyDoc"), docFrame = doc.querySelector("iframe"), docFocus = null;
+  // На Тильде тексты документов лежат прямо на странице (template), вне её это отдельные файлы docs/*.html
+  function openDoc(name, from) {
+    var t = document.getElementById("nyDoc-" + name), css = document.getElementById("nyDoc-css"); if (from) docFocus = from;
+    if (t) docFrame.srcdoc = '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + css.innerHTML + "</head><body>" + t.innerHTML + "</body></html>";
+    else if (from && from.href) docFrame.src = from.href; else return;
+    doc.classList.add("is-open"); doc.querySelector(".ny-doc__close").focus({ preventScroll: true });
+  }
+  function docName(a) { return (a.getAttribute("href") || "").replace(/^.*[\/#]/, "").replace(/\.html$/, ""); }
+  function closeDoc() { doc.classList.remove("is-open"); docFrame.removeAttribute("srcdoc"); docFrame.src = "about:blank"; if (docFocus) docFocus.focus({ preventScroll: true }); }
+  document.querySelectorAll("[data-doc]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); e.stopPropagation(); openDoc(docName(a), a);
+    });
+  });
+  // у документа есть своя ссылка: адрес-сайта/#politika
+  function hashDoc() { var n = location.hash.slice(1); if (/^[a-z-]+$/.test(n) && document.getElementById("nyDoc-" + n)) openDoc(n, null); }
+  window.addEventListener("hashchange", hashDoc); hashDoc();
+  doc.addEventListener("click", function (e) { if (e.target === doc) closeDoc(); });
+  doc.querySelector(".ny-doc__close").addEventListener("click", closeDoc);
+  // внутри документа фокус у фрейма, поэтому Esc ловим и там
+  docFrame.addEventListener("load", function () {
+    try {
+      docFrame.contentDocument.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDoc(); });
+      docFrame.contentDocument.addEventListener("click", function (e) {      // ссылки между документами
+        var a = e.target.closest && e.target.closest("a"), n = a && docName(a);
+        if (n && document.getElementById("nyDoc-" + n)) { e.preventDefault(); openDoc(n, null); }
+      });
+    } catch (x) {}
+  });
+  copyBtn.addEventListener("click", function () {
+    var done = function () { copyBtn.textContent = "Скопировано"; setTimeout(function () { copyBtn.textContent = "Скопировать"; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(promo).then(done, done); else done();
+  });
+  // маска +7 (999) 999-99-99: первая 8 или 7 считается кодом страны
+  function digits(v) { var d = v.replace(/\D/g, ""); if (d.charAt(0) === "8" || d.charAt(0) === "7") d = d.slice(1); return d.slice(0, 10); }
+  function fmt(d) {
+    if (!d) return "";
+    var r = "+7 (" + d.slice(0, 3);
+    if (d.length >= 3) r += ") " + d.slice(3, 6);
+    if (d.length >= 6) r += "-" + d.slice(6, 8);
+    if (d.length >= 8) r += "-" + d.slice(8, 10);
+    return r;
+  }
+  phone.addEventListener("input", function () { phone.value = fmt(digits(phone.value)); phone.classList.remove("is-bad"); err.textContent = ""; });
+  // Согласия: галочки изначально пустые, вместе с заявкой уходит редакция документов
+  var pd = document.getElementById("nyPd"), ads = document.getElementById("nyAds"), DOCS_VERSION = "2026-12-22";
+  pd.addEventListener("change", function () { pd.parentNode.classList.remove("is-bad"); err.textContent = ""; });
+  var sendBtn = modal.querySelector(".ny-modal__send"), sendText = sendBtn.textContent, sending = false;
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var d = digits(phone.value);
+    if (d.length !== 10) { phone.classList.add("is-bad"); err.textContent = "Введите номер полностью: 10 цифр после +7"; phone.focus(); return; }
+    if (!pd.checked) { pd.parentNode.classList.add("is-bad"); err.textContent = "Поставьте отметку о согласии на обработку данных"; pd.focus(); return; }
+    var lead = { gift: mGift.textContent, promo: promo, phone: "+7" + d, page: location.href, time: new Date().toISOString(),
+      consentData: true, consentAds: ads.checked, consentVersion: DOCS_VERSION };
+    if (sending) return;
+    sending = true; sendBtn.disabled = true; sendBtn.textContent = "Отправляем..."; err.textContent = "";
+    sendLead(lead, function () { sent(lead, d); }, function (text) {
+      sending = false; sendBtn.disabled = false; sendBtn.textContent = sendText; err.textContent = text;
+    });
+  });
+  // Заявка дошла: только теперь открываем промокод
+  function sent(lead, d) {
+    sending = false; sendBtn.disabled = false; sendBtn.textContent = sendText; err.textContent = "";
+    got[lead.gift] = d; document.dispatchEvent(new CustomEvent("ny:lead", { detail: lead }));
+    window.__nyLastLead = lead;
+    if (mGift.textContent === lead.gift) { reveal(d); if (modal.classList.contains("is-open")) copyBtn.focus({ preventScroll: true }); }
+  }
+  // промокод показываем только после заявки: по нему без оставленного номера подарок не дают
+  function reveal(d) { promoEl.textContent = promo; document.getElementById("nyPhoneOut").textContent = fmt(d).replace(/ /g, "\u00a0"); modal.classList.add("is-sent"); }
+
+  /* Отправка в Tilda CRM. На странице Тильды рядом стоит её обычная форма с одним полем «Телефон» (переменная Phone), блоку задан класс uc-ny-lead,
+     к форме подключена CRM. Мы заполняем эту форму и нажимаем её кнопку, а дальше Тильда отправляет заявку сама.
+     Остальные поля дописываем скрытыми, как советует справка Тильды: в CRM они станут отдельными столбцами */
+  var dropLead = null;
+  function sendLead(lead, done, fail) {
+    var BAD = "Не получилось отправить заявку. Попробуйте ещё раз или позвоните: 8 800 101 22 00";
+    var f = document.querySelector(".uc-ny-lead form"), btn = f && f.querySelector(".t-submit, [type=submit]"), timer;
+    if (!f || !btn) {
+      if (window.tildaForm || document.querySelector(".t-records")) fail(BAD);   // сайт уже на Тильде, а формы нет: промокод не показываем
+      else setTimeout(done, 400);                                                // черновик вне Тильды: заявку отправлять некуда
+      return;
+    }
+    function put(name, v) {
+      var el = f.querySelector('input[type="hidden"][name="' + name + '"]');
+      if (!el) { el = document.createElement("input"); el.type = "hidden"; el.name = name; f.appendChild(el); }
+      el.value = v;
+    }
+    function type(el, v) { el.value = v; ["input", "change"].forEach(function (n) { el.dispatchEvent(new Event(n, { bubbles: true })); }); }
+    var tel = fmt(lead.phone.slice(2)), mask = f.querySelector(".js-phonemask-input"), field = f.querySelector('[name="Phone"]');
+    if (mask) type(mask, tel.slice(3));              // поле с маской страны: код отдельно, номер отдельно
+    if (field) field.type === "hidden" ? field.value = tel : type(field, tel); else put("Phone", tel);
+    put("Podarok", lead.gift); put("Promokod", lead.promo);
+    put("Soglasie_PD", "Да, редакция " + lead.consentVersion); put("Soglasie_reklama", lead.consentAds ? "Да, редакция " + lead.consentVersion : "Нет");
+    if (dropLead) dropLead();
+    dropLead = function () { clearTimeout(timer); f.removeEventListener("tildaform:aftersuccess", good); f.removeEventListener("tildaform:aftererror", bad); };
+    function good() { dropLead(); done(); }
+    function bad() { dropLead(); fail(BAD); }
+    f.addEventListener("tildaform:aftersuccess", good); f.addEventListener("tildaform:aftererror", bad);
+    timer = setTimeout(function () { fail(BAD); }, 25000);   // ответа нет: просим повторить, но если он всё же придёт, промокод откроется
+    btn.click();
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLabels);
+
+  // capture: ловим скролл любого контейнера, не только окна (на случай встраивания во фрейм или Тильду)
+  document.addEventListener("scroll", function () { update(false); }, { passive: true, capture: true });
+  window.addEventListener("resize", resize);
+  resize();
+
+  // для проверки из консоли и автотестов
+  window.__ny = { snow: snow.on, show: function (p) { cur = p; draw(); }, yOf: function (p) { for (var i = 0; i < segs.length; i++) { var s = segs[i]; if (s.type === "move" && p <= s.b) return s.start + (BACK[Math.round(p)] - s.a) / (s.b - s.a) * s.len; } return total; }, state: function () { return { cur: cur, pos: pos(), gl: !!GL, level: level, px: canvas.width, vel: vel, target: target, total: total, ready: ready && loader.gone(), loaded: loaded, all: loaded >= FILES, sheets: sheets.filter(Boolean).length, misses: misses, sy: sy, ty: ty, hiA: hiA }; } };
+})();
+</script>

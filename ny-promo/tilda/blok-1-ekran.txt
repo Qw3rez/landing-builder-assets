@@ -1,0 +1,360 @@
+<!-- Новогоднее промо, блок 1 из 3: стили и разметка -->
+<link rel="preload" as="font" type="font/woff2" href="https://storage.yandexcloud.net/energomash-ny-promo/ny-promo/fonts/lobster-latin-400-normal.woff2" crossorigin>
+<style>
+  /* правила только для нашего сайта: остальную страницу Тильды не трогаем */
+  :is(.ny, .ny-modal, .ny-doc), :is(.ny, .ny-modal, .ny-doc) *, :is(.ny, .ny-modal, .ny-doc) *::before, :is(.ny, .ny-modal, .ny-doc) *::after { box-sizing: border-box; }
+  html, body { margin: 0; background: #0b1020; color: #fff; }
+  body, .ny, .ny-modal, .ny-doc { font-family: "Segoe UI", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+
+  .ny { position: relative; }
+  .ny__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #0b1020; }
+  .ny__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ny__snow { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; visibility: hidden; }
+  .ny__scrim { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, rgba(6,10,24,.55) 0%, rgba(6,10,24,0) 32%, rgba(6,10,24,0) 55%, rgba(6,10,24,.78) 100%); }
+
+  .ny__slide { position: absolute; left: clamp(20px, 5vw, 96px); right: clamp(20px, 5vw, 96px);
+    max-width: 720px; opacity: 0; pointer-events: none; will-change: opacity, transform; }
+  .ny__slide--bottom { bottom: clamp(64px, 11vh, 120px); }
+  .ny__slide--top { top: clamp(28px, 8vh, 96px); }
+  .ny__kicker { display: inline-block; margin-bottom: 14px; padding: 6px 12px; border-radius: 999px;
+    font-size: 13px; letter-spacing: .04em; text-transform: uppercase;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(6px); }
+  .ny__title { margin: 0 0 14px; font-family: "Lobster", "Segoe Script", cursive; font-size: clamp(32px, 4.4vw, 70px); line-height: 1.02; font-weight: 400;
+    text-wrap: balance; color: #fff6e6; text-shadow: 0 2px 24px rgba(0,0,0,.5), 0 0 22px rgba(255, 196, 110, .35); }
+  .ny__text { margin: 0; font-size: clamp(16px, 1.35vw, 22px); line-height: 1.45; max-width: 560px;
+    color: rgba(255,255,255,.9); text-shadow: 0 1px 12px rgba(0,0,0,.5); }
+
+  /* Рукописный шрифт для надписей на бирках (Caveat, лицензия OFL, файлы лежат рядом в fonts/) */
+  @font-face { font-family: "Caveat"; font-weight: 700; font-display: swap; src: url(https://storage.yandexcloud.net/energomash-ny-promo/ny-promo/fonts/caveat-cyrillic-700-normal.woff2) format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family: "Caveat"; font-weight: 700; font-display: swap; src: url(https://storage.yandexcloud.net/energomash-ny-promo/ny-promo/fonts/caveat-latin-700-normal.woff2) format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+  /* Праздничный шрифт заголовков (Lobster, лицензия OFL, файлы в fonts/) */
+  @font-face { font-family: "Lobster"; font-weight: 400; font-display: swap; src: url(https://storage.yandexcloud.net/energomash-ny-promo/ny-promo/fonts/lobster-cyrillic-400-normal.woff2) format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family: "Lobster"; font-weight: 400; font-display: swap; src: url(https://storage.yandexcloud.net/energomash-ny-promo/ny-promo/fonts/lobster-latin-400-normal.woff2) format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+  /* Слой подарков совпадает с кадром: JS ставит его ровно поверх картинки, внутри всё в процентах кадра */
+  .ny__gifts { --v: 0; position: absolute; left: 0; top: 0; opacity: var(--v); pointer-events: none; will-change: opacity; }
+  .ny__gifts.is-live .ny__gift, .ny__gifts.is-live .ny__label { pointer-events: all; }
+  .ny__outlines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  /* подсветка самого подарка: мягкий тёплый свет поверх, цвета коробки не выцветают */
+  .ny__shine { fill: #ffd08a; mix-blend-mode: soft-light; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .ny__shine.is-on { opacity: .4; }
+  .ny__gift { fill: transparent; stroke: #ffd98a; stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+    stroke-opacity: 0; filter: drop-shadow(0 0 6px rgba(255, 200, 90, .95)) drop-shadow(0 0 18px rgba(255, 170, 60, .7));
+    transition: stroke-opacity .25s, fill .25s; pointer-events: none; }
+  .ny__gift.is-on { stroke-opacity: 1; }
+
+  .ny__label { position: absolute; border-radius: 6px;
+    pointer-events: none; transform-origin: 50% 40%; transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s, background-color .3s; }
+  .ny__label::before { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity .25s;
+    background: linear-gradient(180deg, #f7cf9f, #efbf8d); box-shadow: 0 0 0 2px #ffd98a, 0 0 22px rgba(255, 190, 80, .9), 0 10px 26px rgba(0,0,0,.35); }
+  /* поле для текста внутри бирки: сверху место под дырочку со шнурком */
+  .ny__label span { position: absolute; left: 5%; right: 5%; top: 16%; bottom: 5%; display: flex; align-items: center; justify-content: center;
+    font-family: "Caveat", "Segoe Print", "Comic Sans MS", cursive; font-weight: 700;
+    font-size: var(--fs, 14px); line-height: .92; letter-spacing: -.01em; text-align: center; color: #3a1306; text-wrap: balance;
+    transform: rotate(-2deg); transition: color .25s, text-shadow .25s; }
+  .ny__label.is-on { transform: scale(var(--zoom, 1.8)); z-index: 2; }
+  .ny__label.is-on::before { opacity: 1; }
+  .ny__label.is-on span { color: #5a1508; text-shadow: 0 0 8px rgba(255, 240, 200, .9); }
+
+  /* подсказка про наведение только там, где есть мышь и подарки видны в кадре */
+  .ny__touch-hint { display: none; }
+  @media (hover: none), (max-aspect-ratio: 1/1) { .ny__hover-hint { display: none; } .ny__touch-hint { display: inline; } }
+
+  /* Вертикальный экран: подарки не помещаются, подписи идут списком снизу */
+  .ny__tags { display: none; }
+  @media (max-aspect-ratio: 1/1) {
+    .ny__gifts { display: none; }
+    .ny__tags { position: absolute; inset: auto 16px 82px 16px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .ny__tags.is-live .ny__tag { pointer-events: auto; cursor: pointer; }
+    .ny__tag { --v: 0; opacity: var(--v); transform: translateY(calc((1 - var(--v)) * 14px)); padding: 8px 14px; border-radius: 10px;
+      font-family: "Caveat", "Segoe Print", cursive; font-weight: 700; font-size: 21px; line-height: 1.05; color: #4a1c0c;
+      background: linear-gradient(180deg, #f7cf9f, #efbf8d); box-shadow: 0 6px 22px rgba(0,0,0,.35); }
+  }
+
+  .ny__gifts.is-live .ny__gift, .ny__gifts.is-live .ny__label { cursor: pointer; }
+
+  /* Окно подарка: открывается по клику на подарок */
+  .ny-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
+    background: rgba(6, 8, 18, .62); backdrop-filter: blur(4px); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+  .ny-modal.is-open { opacity: 1; visibility: visible; }
+  .ny-modal__card { position: relative; width: min(460px, 100%); max-height: calc(100svh - 40px); overflow: auto; padding: clamp(22px, 6vw, 30px) clamp(18px, 6vw, 30px) 26px;
+    border-radius: 18px; color: #3a1306; text-align: center;
+    background: linear-gradient(180deg, #fbe2bf, #f3cd9c); box-shadow: 0 0 0 2px #ffd98a, 0 0 40px rgba(255, 190, 80, .45), 0 24px 60px rgba(0,0,0,.45);
+    transform: translateY(14px) scale(.97); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  .ny-modal.is-open .ny-modal__card { transform: none; }
+  .ny-modal__close { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%;
+    background: transparent; color: #7a3b1c; font-size: 26px; line-height: 1; cursor: pointer; }
+  .ny-modal__close:hover { background: rgba(122, 59, 28, .1); }
+  .ny-modal__kicker { margin: 0 0 2px; font-family: "Lobster", "Segoe Script", cursive; font-size: 30px; color: #8c1b0c; }
+  .ny-modal__gift { margin: 0 0 18px; font-family: "Caveat", "Segoe Print", cursive; font-weight: 700; font-size: 30px; line-height: 1.05; color: #5a1508; text-wrap: balance; }
+  .ny-modal__label { margin: 0 0 6px; font-size: 14px; color: #6b3518; }
+  .ny-modal__code { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto 16px; padding: 10px 12px 10px 18px;
+    width: max-content; max-width: 100%; flex-wrap: wrap; border: 2px dashed #b5652e; border-radius: 12px; background: rgba(255, 255, 255, .55); }
+  .ny-modal__code b { font-size: clamp(21px, 6vw, 26px); letter-spacing: .04em; color: #8c1b0c; }
+  /* до заявки вместо промокода замок, после отправки номера код и кнопка «Скопировать» */
+  .ny-modal__lock { width: 24px; height: 24px; flex: none; margin-left: -4px; }
+  .ny-modal:not(.is-sent) .ny-modal__code { padding: 10px 18px; } .ny-modal:not(.is-sent) .ny-modal__code b { font-size: 18px; font-weight: 600; letter-spacing: 0; }
+  .ny-modal:not(.is-sent) .ny-modal__copy, .ny-modal.is-sent .ny-modal__lock, .ny-modal.is-sent .ny-modal__text { display: none; }
+  .ny-modal__copy { border: 0; border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; cursor: pointer; color: #fff; background: #b5652e; }
+  .ny-modal__copy:hover { background: #9a5122; }
+  .ny-modal__text { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: #4a2410; }
+  .ny-modal__form { display: grid; gap: 10px; }
+  .ny-modal__phone { width: 100%; padding: 13px 14px; border: 1.5px solid #c99466; border-radius: 10px; font: inherit; font-size: 18px; text-align: center;
+    color: #3a1306; background: #fffaf2; outline: none; }
+  .ny-modal__phone:focus { border-color: #b5652e; box-shadow: 0 0 0 3px rgba(181, 101, 46, .2); }
+  .ny-modal__phone.is-bad { border-color: #c0392b; box-shadow: 0 0 0 3px rgba(192, 57, 43, .15); }
+  .ny-modal__send { padding: 14px; border: 0; border-radius: 10px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; color: #fff;
+    background: linear-gradient(90deg, #c0392b, #e0602a); box-shadow: 0 6px 18px rgba(192, 57, 43, .35); }
+  .ny-modal__send:disabled { opacity: .7; cursor: default; }
+  /* служебная форма Тильды: через неё заявка уходит в CRM, посетитель её не видит */
+  .uc-ny-lead { position: absolute !important; left: -9999px; width: 320px; height: 1px; overflow: hidden; }
+  .ny-modal__send:hover { filter: brightness(1.06); }
+  .ny-modal__err { min-height: 18px; margin: 0; font-size: 13px; color: #b03020; }
+  .ny-modal__done b { white-space: nowrap; }
+  .ny-modal__done { display: none; margin: 4px 0 0; font-size: 16px; line-height: 1.45; }
+  .ny-modal__check { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; text-align: left; font-size: 14px; line-height: 1.4; color: #4a2410; cursor: pointer; }
+  .ny-modal__check input { width: 20px; height: 20px; margin: 0; accent-color: #8c1b0c; cursor: pointer; }
+  .ny-modal__check.is-bad input { outline: 2px solid #c0392b; outline-offset: 2px; }
+  .ny-modal a { color: #8c1b0c; text-decoration: underline; } .ny-modal b { font-weight: 700; }
+  .ny-modal__more { margin: 0; font-size: 13px; color: #6b3518; }
+  /* Строка с реквизитами и документами: видна на последнем стоп-кадре */
+  .ny__legal { --v: 0; position: absolute; left: clamp(20px, 5vw, 96px); right: clamp(20px, 5vw, 96px); bottom: 20px; margin: 0; opacity: var(--v); pointer-events: none;
+    display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 14px; line-height: 1.35; color: rgba(255,255,255,.88); text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  .ny__legal.is-live { pointer-events: auto; }
+  #ny .ny__legal a { color: inherit; text-underline-offset: 3px; }
+  #ny .ny__legal a:hover { color: #ffd98a; }
+  /* Чтение документа поверх страницы, чтобы не терять заявку */
+  .ny-doc { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; padding: clamp(0px, 3vh, 32px) clamp(0px, 3vw, 32px); background: rgba(6, 8, 18, .72); }
+  .ny-doc.is-open { display: grid; }
+  .ny-doc__card { position: relative; width: min(860px, 100%); height: 100%; overflow: hidden; border-radius: 14px; background: #fffaf2; }
+  .ny-doc__card iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .ny-doc__close { position: absolute; top: 12px; right: 20px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff6e6; color: #8c1b0c; font-size: 28px; line-height: 1; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+  .ny-modal.is-sent .ny-modal__form { display: none; }
+  .ny-modal.is-sent .ny-modal__done { display: block; }
+
+  .ny__hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+    font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.85);
+    display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .3s; }
+  .ny__hint::after { content: ""; width: 1px; height: 34px; background: linear-gradient(#fff, transparent);
+    animation: nyHint 1.6s ease-in-out infinite; transform-origin: top; }
+  @keyframes nyHint { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+  /* Шкала прогресса справа: леденцовая трость, на стоп-кадрах ёлочные шары, по ней едет снежинка */
+  .ny-prog { --p: 0; position: absolute; right: clamp(14px, 2vw, 34px); top: 50%; height: min(62vh, 560px); width: 34px;
+    transform: translateY(-50%); z-index: 5; pointer-events: none; }
+  .ny-prog__track, .ny-prog__fill { position: absolute; left: 50%; top: 0; width: 8px; margin-left: -4px; height: 100%; border-radius: 8px;
+    background: repeating-linear-gradient(-45deg, #fffaf0 0 7px, #d4232a 7px 14px); }
+  .ny-prog__track { opacity: .28; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+  .ny-prog__fill { will-change: transform; transform-origin: top; transform: scaleY(var(--p)); box-shadow: 0 0 10px rgba(255, 200, 120, .7), 0 0 2px rgba(0,0,0,.4); }
+  .ny-prog__head { position: absolute; inset: 0; transform: translateY(calc(var(--p) * 100%)); will-change: transform; }
+  .ny-prog__head svg { display: block; position: absolute; left: 50%; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; color: #fff; will-change: transform;
+    transform: rotate(calc(var(--p) * 720deg)); }
+  /* свечение градиентами, а не фильтрами: фильтр на движущемся слое заставляет видеокарту пересчитывать его каждый кадр */
+  .ny-prog__head::before { content: ""; position: absolute; left: 50%; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(200,228,255,.42) 38%, rgba(160,210,255,.14) 68%, rgba(160,210,255,0)); }
+  .ny-prog__ball { position: absolute; left: 50%; width: 30px; height: 36px; margin: -21px 0 0 -15px; padding: 0; border: 0; background: none;
+    cursor: pointer; pointer-events: auto; transform-origin: 50% 0; opacity: .85; transition: opacity .35s; }
+  .ny-prog__ball::before { content: ""; position: absolute; left: 50%; top: 21.5px; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; opacity: 0; transition: opacity .35s;
+    background: radial-gradient(closest-side, var(--glow) 35%, transparent); }
+  .ny-prog__ball::after { content: ""; position: absolute; left: 2px; top: 8.5px; width: 26px; height: 26px; border-radius: 50%; background: rgba(62, 66, 76, .66); transition: opacity .35s; }
+  .ny-prog__ball svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
+  .ny-prog__ball.is-on { opacity: 1; animation: nySwing 1.2s ease-out; }
+  .ny-prog__ball:hover { opacity: 1; }
+  .ny-prog__ball.is-on::before { opacity: .55; } .ny-prog__ball:hover::before { opacity: .85; }
+  .ny-prog__ball.is-on::after, .ny-prog__ball:hover::after { opacity: 0; }
+  .ny-prog__ball:focus-visible { outline: 2px solid #ffd98a; outline-offset: 2px; border-radius: 50%; }
+  @keyframes nySwing { 0% { transform: rotate(0); } 25% { transform: rotate(14deg); } 50% { transform: rotate(-9deg); } 75% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
+  @media (max-aspect-ratio: 1/1) { .ny__legal { bottom: 14px; font-size: 13px; } .ny-prog { top: 12vh; height: 40vh; transform: none; right: 6px; width: 26px; } .ny__slide { right: 40px; } }
+  @media (prefers-reduced-motion: reduce) { .ny-prog__ball.is-on { animation: none; } }
+  /* Новогодние подписи: буквы обведены красным, снаружи тонкая золотая кромка.
+     Обводка собрана из теней по кругу (24 направления): так углы круглые, у -webkit-text-stroke на Lobster торчат острые шипы */
+  .ny__title, .ny-modal__kicker { color: #fffaf0; line-height: 1.14; text-shadow: 0.065em 0.000em 0 #c4161c, 0.063em 0.017em 0 #c4161c, 0.056em 0.032em 0 #c4161c, 0.046em 0.046em 0 #c4161c, 0.033em 0.056em 0 #c4161c, 0.017em 0.063em 0 #c4161c, 0.000em 0.065em 0 #c4161c, -0.017em 0.063em 0 #c4161c, -0.032em 0.056em 0 #c4161c, -0.046em 0.046em 0 #c4161c, -0.056em 0.032em 0 #c4161c, -0.063em 0.017em 0 #c4161c, -0.065em 0.000em 0 #c4161c, -0.063em -0.017em 0 #c4161c, -0.056em -0.032em 0 #c4161c, -0.046em -0.046em 0 #c4161c, -0.033em -0.056em 0 #c4161c, -0.017em -0.063em 0 #c4161c, -0.000em -0.065em 0 #c4161c, 0.017em -0.063em 0 #c4161c, 0.033em -0.056em 0 #c4161c, 0.046em -0.046em 0 #c4161c, 0.056em -0.033em 0 #c4161c, 0.063em -0.017em 0 #c4161c,
+    0.100em 0.000em 0 #ffd27a, 0.097em 0.026em 0 #ffd27a, 0.087em 0.050em 0 #ffd27a, 0.071em 0.071em 0 #ffd27a, 0.050em 0.087em 0 #ffd27a, 0.026em 0.097em 0 #ffd27a, 0.000em 0.100em 0 #ffd27a, -0.026em 0.097em 0 #ffd27a, -0.050em 0.087em 0 #ffd27a, -0.071em 0.071em 0 #ffd27a, -0.087em 0.050em 0 #ffd27a, -0.097em 0.026em 0 #ffd27a, -0.100em 0.000em 0 #ffd27a, -0.097em -0.026em 0 #ffd27a, -0.087em -0.050em 0 #ffd27a, -0.071em -0.071em 0 #ffd27a, -0.050em -0.087em 0 #ffd27a, -0.026em -0.097em 0 #ffd27a, -0.000em -0.100em 0 #ffd27a, 0.026em -0.097em 0 #ffd27a, 0.050em -0.087em 0 #ffd27a, 0.071em -0.071em 0 #ffd27a, 0.087em -0.050em 0 #ffd27a, 0.097em -0.026em 0 #ffd27a,
+    0 .07em .24em rgba(0,0,0,.65); }
+  .ny__slide { max-width: 760px; }
+  @media (max-aspect-ratio: 1/1) { .ny__slide--bottom { bottom: max(104px, 11vh); } }
+  .ny-modal__kicker { margin-bottom: 10px; }
+  .ny__text, .ny__hint, .ny__legal { paint-order: stroke fill; -webkit-text-stroke: 4px rgba(110, 14, 14, .9); text-shadow: 0 2px 8px rgba(0,0,0,.5); color: #fff6e6; stroke-linejoin: round; }
+  .ny__legal { -webkit-text-stroke-width: 3px; }
+  #ny .ny__legal a { text-decoration: none; border-bottom: 1px solid #ffd27a; }
+  .ny__kicker { background: #b3161c; border: 2px solid #ffd27a; color: #fff6e6; font-weight: 600; backdrop-filter: none; box-shadow: 0 0 14px rgba(255, 200, 110, .45); }
+  /* Светлая кайма у рукописных подписей. На бирках только при наведении, когда бирка крупная: в мелком тексте кайма мешает читать */
+  .ny__label.is-on span, .ny__tag { color: #8c1210; paint-order: stroke fill; -webkit-text-stroke: 2.5px #fff6e0; stroke-linejoin: round; }
+  .ny-modal__gift { color: #8c1210; paint-order: stroke fill; -webkit-text-stroke: 4px #fff6e0; stroke-linejoin: round; }
+  /* Кнопка заявки: видна с первого экрана. На компьютере в правом нижнем углу, на телефоне внизу во всю ширину;
+     нажатие переносит к Санте с подарками, а у Санты она прячется (--g): там форму открывают сами подарки */
+  .ny__cta { --g: 0; position: absolute; z-index: 6; right: clamp(20px, 5vw, 96px); bottom: clamp(20px, 5vh, 56px); display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    min-height: 56px; padding: 0 28px 0 22px; border: 2px solid #ffd27a; border-radius: 999px; cursor: pointer; color: #fff8ea; font: inherit; font-size: clamp(17px, 1.05vw, 24px); font-weight: 700; line-height: 1.1; white-space: nowrap; opacity: calc(1 - var(--g));
+    background: linear-gradient(180deg, #e2322f, #a9121a); box-shadow: 0 0 22px rgba(255, 196, 110, .45), 0 10px 26px rgba(0,0,0,.45); transition: transform .2s, box-shadow .2s, background-color .2s; -webkit-tap-highlight-color: transparent; }
+  .ny__cta svg { width: 1.5em; height: 1.5em; flex: none; overflow: visible; }
+  .ny__cta:hover { transform: translateY(-2px); box-shadow: 0 0 34px rgba(255, 206, 120, .8), 0 14px 30px rgba(0,0,0,.5); }
+  .ny__cta:active { transform: translateY(1px); }
+  .ny__cta.is-off { visibility: hidden; }
+  /* мгновенный переход к подаркам: снимок прошлой сцены тает за полсекунды, вместе с ним сменяются тексты */
+  .ny__shot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .5s ease-in-out; }
+  .is-cut .ny__slide, .is-cut .ny__scrim, .is-cut .ny__gifts, .is-cut .ny__tags, .is-cut .ny__legal, .is-cut .ny__cta { transition: opacity .5s ease-in-out, visibility .5s; }
+  .ny__cta:focus-visible { outline: 3px solid #fff3c4; outline-offset: 3px; }
+  @media (max-aspect-ratio: 1/1) {
+    .ny__cta { left: 20px; right: 20px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-height: 52px; font-size: 18px; }
+    .ny__hint { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } .ny__hint::after { display: none; }
+  }
+  /* телефон боком: внизу место занято подарками, поэтому кнопка сверху */
+  @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .ny__cta { top: 14px; bottom: auto; right: 64px; min-height: 42px; padding: 0 18px 0 14px; gap: 8px; font-size: 15px; } }
+  /* Экран загрузки «Клюква» (рисунок из Figma, собирает loader.py). --u: единица макета 1280×720, на телефоне 352×720 */
+  .ny-load { --u: min(100vw / 1280, 100vh / 720); position: absolute; inset: 0; z-index: 20; overflow: hidden; display: grid; place-items: center; color: #fff4d6; touch-action: none; }
+  .ny-load__bg { position: absolute; inset: 0; background: radial-gradient(50% 50% at 50% 50%, #184e4c, #092f33 56%, #041a20); }
+  .ny-load__snow { --t: max(100vh, 56.25vw); position: absolute; left: 0; right: 0; top: calc(0px - var(--t)); bottom: 0; opacity: .46; will-change: transform; animation: ny-load-snow 26s linear infinite;
+    background: 50% 0 / auto var(--t) repeat /*LSNOW*/url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='720' viewBox='0 0 1280 720'%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='3' stroke-opacity='.45' d='M1067 314h0M516 44h0M1191 393h0M351 66h0M962 324h0M838 358h0M400 436h0M300 636h0M934 109h0M599 9h0M907 133h0M118 317h0M1038 547h0M1009 398h0M1238 462h0M174 332h0'/%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='3' stroke-opacity='.62' d='M816 325h0M788 268h0M861 439h0M561 119h0M1162 113h0M320 534h0M580 266h0M896 703h0M72 113h0'/%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='3' stroke-opacity='.82' d='M378 122h0M445 299h0M1236 396h0M206 463h0M850 319h0M92 135h0M1171 25h0M174 65h0M884 655h0M1202 572h0M210 506h0'/%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='4.4' stroke-opacity='.45' d='M1248 109h0M824 112h0M1115 237h0M955 264h0M210 370h0'/%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='4.4' stroke-opacity='.62' d='M809 473h0M840 458h0M860 643h0M518 244h0M1192 383h0M869 385h0M1171 294h0M691 303h0M269 444h0'/%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='4.4' stroke-opacity='.82' d='M584 269h0M472 365h0M1164 567h0M1019 553h0M838 213h0M392 689h0M1278 577h0M65 75h0M93 694h0M142 153h0M275 689h0M153 686h0M282 359h0'/%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='5.8' stroke-opacity='.45' d='M486 715h0M317 397h0M956 610h0M1113 237h0M244 95h0M929 361h0M216 52h0M879 74h0M384 224h0M148 463h0M1259 508h0M518 59h0M1258 501h0'/%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='5.8' stroke-opacity='.62' d='M1227 342h0M289 391h0M693 405h0M1150 24h0M206 322h0M238 712h0M702 115h0M549 681h0M1141 712h0M822 359h0M200 416h0'/%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='5.8' stroke-opacity='.82' d='M377 24h0M168 173h0M782 142h0M657 418h0M390 44h0M989 524h0M190 205h0M198 442h0M558 510h0M594 44h0M624 506h0'/%3E%3Cdefs%3E%3Cg id='s' fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath id='f' d='M0 0V-10M-2.6-7.3 0-5.5 2.6-7.3M-1.6-9.2 0-8 1.6-9.2'/%3E%3Cuse href='%23f' transform='rotate(60)'/%3E%3Cuse href='%23f' transform='rotate(120)'/%3E%3Cuse href='%23f' transform='rotate(180)'/%3E%3Cuse href='%23f' transform='rotate(240)'/%3E%3Cuse href='%23f' transform='rotate(300)'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23s' transform='translate(5 414)scale(.59)'/%3E%3Cuse href='%23s' transform='translate(1213 353)scale(.66)'/%3E%3Cuse href='%23s' transform='translate(909 254)scale(.76)'/%3E%3Cuse href='%23s' transform='translate(794 207)scale(.85)'/%3E%3Cuse href='%23s' transform='translate(883 8)scale(.85)'/%3E%3Cuse href='%23s' transform='translate(896 387)scale(.8)'/%3E%3Cuse href='%23s' transform='translate(683 70)scale(.64)'/%3E%3Cuse href='%23s' transform='translate(1144 33)scale(.97)'/%3E%3Cuse href='%23s' transform='translate(138 175)scale(.84)'/%3E%3C/svg%3E")/*/LSNOW*/; }
+  @keyframes ny-load-snow { to { transform: translateY(var(--t)); } }
+  .ny-load__box { position: relative; width: calc(1280 * var(--u)); height: calc(720 * var(--u)); }
+  .ny-load__car { position: absolute; left: calc(153 * var(--u)); top: calc(94.9 * var(--u)); width: calc(974 * var(--k, 1) * var(--u)); height: calc(349 * var(--k, 1) * var(--u)); will-change: transform; }
+  .ny-load__car svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .ny-load__car canvas { position: absolute; left: 8.214%; top: 22.923%; width: 63.45%; height: 48.711%; }   /* 80, 80, 618 × 170 в единицах рисунка */
+  #nyLoadLamps use { opacity: 0; transition: opacity .25s; }
+  #nyLoadLamps .is-on { opacity: 1; }
+  .ny-load__beam { opacity: 0; transition: opacity .22s; }
+  .ny-load.is-full .ny-load__beam { opacity: 1; }
+  .ny-load__glow { position: absolute; left: 9%; width: 82%; top: 51.25%; height: 12.22%; opacity: 0; background: radial-gradient(50% 50% at 50% 50%, rgba(255, 83, 68, .27), rgba(255, 83, 68, 0)); }
+  .ny-load__line { position: absolute; left: 4.4%; width: 91.2%; top: 57.5%; height: max(1px, calc(2 * var(--u))); background: linear-gradient(90deg, rgba(250, 245, 221, 0), rgba(250, 245, 221, .64) 30%, rgba(250, 245, 221, .64) 70%, rgba(250, 245, 221, 0)); }
+  .ny-load__pct, .ny-load__cap { position: absolute; left: 0; right: 0; margin: 0; text-align: center; }
+  .ny-load__pct { top: calc(452 * var(--u)); font: 400 calc(98 * var(--u))/1.25 "Lobster", "Segoe Script", cursive; }
+  .ny-load__cap { top: calc(572 * var(--u)); font-size: calc(28 * var(--u)); line-height: 1.25; color: #d5f4ea; }
+  .ny-load__bg, .ny-load__snow, .ny-load__glow, .ny-load__line, .ny-load__pct, .ny-load__cap { transition: opacity .55s ease .12s; }
+  .ny-load.is-go { pointer-events: none; }
+  .ny-load.is-go > .ny-load__bg, .ny-load.is-go > .ny-load__snow, .ny-load.is-go .ny-load__glow, .ny-load.is-go .ny-load__line, .ny-load.is-go .ny-load__pct, .ny-load.is-go .ny-load__cap { opacity: 0 !important; }
+  .ny-load.is-go .ny-load__car { transform: translateX(calc(50vw + 640 * var(--u))); transition: transform .94s cubic-bezier(.5, 0, .85, .55); }
+  @media (max-aspect-ratio: 2/3) {
+    .ny-load { --u: min(100vw / 352, 100vh / 720); }
+    .ny-load__box { width: calc(352 * var(--u)); }
+    .ny-load__snow { --t: 62vh; }
+    .ny-load__car { --k: .3593; left: calc(1 * var(--u)); top: calc(223 * var(--u)); }
+    .ny-load__line { top: calc(338 * var(--u)); }
+    .ny-load__glow { top: calc(322 * var(--u)); height: calc(32 * var(--u)); }
+    .ny-load__pct { top: calc(370 * var(--u)); font-size: calc(60 * var(--u)); }
+    .ny-load__cap { top: calc(449 * var(--u)); font-size: calc(17 * var(--u)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ny-load__snow { animation: none; }
+    .ny-load.is-go .ny-load__car { transform: none; opacity: 0; transition: opacity .4s; }
+  }
+
+
+  @media (prefers-reduced-motion: reduce) { .ny__hint::after { animation: none; } }
+</style>
+<section class="ny" id="ny">
+  <div class="ny__stage">
+    <canvas class="ny__canvas" id="nyCanvas"></canvas>
+    <canvas class="ny__snow" id="nySnow" aria-hidden="true"></canvas>
+    <div class="ny__scrim" id="nyScrim"></div>
+
+    <!-- Тексты-заглушки: настоящие заголовки, скидки и промокод даёт заказчик -->
+    <div class="ny__slide ny__slide--bottom" data-stop="0">
+      <span class="ny__kicker">Новый год 2027</span>
+      <h2 class="ny__title">Встречаем Новый год вместе с&nbsp;Энергомашем</h2>
+      <p class="ny__text">Заходите в&nbsp;гости, внутри вас ждут подарки.</p>
+    </div>
+    <div class="ny__slide ny__slide--bottom" data-stop="1">
+      <span class="ny__kicker">С наступающим 2027 годом</span>
+      <h2 class="ny__title">Энергомаш поздравляет вас с&nbsp;Новым годом!</h2>
+      <p class="ny__text">Спасибо, что были с&nbsp;нами в&nbsp;этом году. Желаем тёплых праздников, лёгких дорог и&nbsp;надёжной техники, которая не&nbsp;подведёт ни в&nbsp;какой мороз.</p>
+    </div>
+    <div class="ny__slide ny__slide--top" data-stop="2">
+      <span class="ny__kicker">Новогодняя акция</span>
+      <h2 class="ny__title">Энергомаш дарит вам подарок на&nbsp;выбор</h2>
+      <p class="ny__text">Санта приготовил четыре подарка, а забрать можно любой. <span class="ny__hover-hint">Наведите на&nbsp;коробку, чтобы посмотреть, что внутри.</span><span class="ny__touch-hint">Выберите тот, что нужнее именно вам.</span></p>
+    </div>
+
+    <!-- Подарки Санты: формулировки заказчика. На широком экране надписи стоят на бирках подарков,
+         при наведении подарок обводится светом, а бирка приближается. На вертикальном экране подписи идут списком -->
+    <div class="ny__gifts" id="nyGifts">
+      <svg class="ny__outlines" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true">
+        <path class="ny__shine" data-k="0" d="M158.6 596.4L165.8 592.6L174.7 590.4C175.4 589.7 176 587.6 178.8 586.3C181.7 585 189.6 583 191.8 582.4L198 577.8L215.5 577.3C214.3 575.9 210.2 571.6 208.6 569C207 566.4 205.8 563.9 205.7 561.5C205.6 559.1 206.4 556.8 208 554.8C209.6 552.8 212.6 551.3 215 549.4C217.4 547.5 220.2 545.2 222.5 543.4C224.8 541.6 227.1 539.7 229 538.6C230.9 537.5 232.2 537 234 537C235.8 537 237.8 537.8 240 538.8C242.2 539.8 245 541.3 247.5 543.2C250 545.1 252.9 547.7 255 550C257.1 552.3 258.5 554.7 259.8 557C261.1 559.3 262.3 562.8 262.8 564C263.3 563.8 264.8 563.3 266 563C267.2 562.7 268.7 562.1 270 562.2C271.3 562.3 272.8 562.7 274 563.4C275.2 564.1 276.5 565.8 277 566.3C277.4 565.2 278.3 562 279.4 559.5C280.5 557 281.7 553.6 283.4 551C285.1 548.4 287.2 545.6 289.5 543.6C291.8 541.6 294.6 539.9 297 539C299.4 538.1 301.6 537.7 304 538C306.4 538.3 308.8 539.6 311.5 541C314.2 542.4 317.2 544.4 320 546.2C322.8 548 326 549.9 328.5 551.6C331 553.3 333.4 554.8 335 556.6C336.6 558.4 337.8 560.6 338.3 562.6C338.8 564.6 338.5 566.9 337.8 568.8C337.1 570.7 335.8 572.5 334.4 574C333 575.5 330.4 576.9 329.6 577.5L374.5 577.4L377.6 579.4L378.9 600L379.8 677.5L371.6 678.2L363.4 683.3L353.1 691.5L350.6 695.3L341.7 699.8L337.4 703.6L337.2 740L337.8 813.6L163.6 813.8L162.3 790L159.3 650L158.2 605Z"/>
+        <path class="ny__gift" data-k="0" d="M158.6 596.4L165.8 592.6L174.7 590.4C175.4 589.7 176 587.6 178.8 586.3C181.7 585 189.6 583 191.8 582.4L198 577.8L215.5 577.3C214.3 575.9 210.2 571.6 208.6 569C207 566.4 205.8 563.9 205.7 561.5C205.6 559.1 206.4 556.8 208 554.8C209.6 552.8 212.6 551.3 215 549.4C217.4 547.5 220.2 545.2 222.5 543.4C224.8 541.6 227.1 539.7 229 538.6C230.9 537.5 232.2 537 234 537C235.8 537 237.8 537.8 240 538.8C242.2 539.8 245 541.3 247.5 543.2C250 545.1 252.9 547.7 255 550C257.1 552.3 258.5 554.7 259.8 557C261.1 559.3 262.3 562.8 262.8 564C263.3 563.8 264.8 563.3 266 563C267.2 562.7 268.7 562.1 270 562.2C271.3 562.3 272.8 562.7 274 563.4C275.2 564.1 276.5 565.8 277 566.3C277.4 565.2 278.3 562 279.4 559.5C280.5 557 281.7 553.6 283.4 551C285.1 548.4 287.2 545.6 289.5 543.6C291.8 541.6 294.6 539.9 297 539C299.4 538.1 301.6 537.7 304 538C306.4 538.3 308.8 539.6 311.5 541C314.2 542.4 317.2 544.4 320 546.2C322.8 548 326 549.9 328.5 551.6C331 553.3 333.4 554.8 335 556.6C336.6 558.4 337.8 560.6 338.3 562.6C338.8 564.6 338.5 566.9 337.8 568.8C337.1 570.7 335.8 572.5 334.4 574C333 575.5 330.4 576.9 329.6 577.5L374.5 577.4L377.6 579.4L378.9 600L379.8 677.5L371.6 678.2L363.4 683.3L353.1 691.5L350.6 695.3L341.7 699.8L337.4 703.6L337.2 740L337.8 813.6L163.6 813.8L162.3 790L159.3 650L158.2 605Z"/>
+        <path class="ny__shine" data-k="1" d="M337.6 703.4L341.6 699.7L351.1 695.2C351.7 694.4 352.3 692.4 354.4 690.4C356.4 688.4 361.9 684.5 363.4 683.3L371.8 678.2L392.4 677.8C391.8 676.9 389.6 674.1 388.6 672.2C387.7 670.3 386.8 668.1 386.7 666.2C386.6 664.3 387.2 662.4 387.9 660.6C388.6 658.8 389.7 657.4 391 655.4C392.3 653.4 393.9 650.9 395.6 648.4C397.3 645.9 399.2 642.8 401 640.4C402.8 638 404.6 635.7 406.6 634.2C408.7 632.7 410.8 632 413.3 631.5C415.8 631 418.9 630.8 421.7 631.2C424.5 631.6 426.9 632.2 430 633.7C433.1 635.2 437.1 637.7 440 640C442.9 642.3 445.5 645.1 447.6 647.7C449.7 650.3 451.3 653.1 452.6 655.8C453.9 658.4 454.8 662.3 455.2 663.6C455.7 663.3 456.9 662.2 458 661.8C459.1 661.4 460.5 661.1 461.8 661.2C463.1 661.3 464.5 661.8 465.6 662.6C466.7 663.4 467.8 665.4 468.2 666C468.5 664.9 469.3 662 470.2 659.4C471.1 656.8 472 653.4 473.4 650.6C474.8 647.8 476.5 644.9 478.4 642.4C480.3 639.9 482.7 637.3 485 635.6C487.3 633.9 490 632.9 492.4 632.2C494.8 631.5 497.1 631.3 499.2 631.5C501.3 631.7 502.8 631.9 505 633.4C507.2 634.9 509.8 638.5 512.6 640.6C515.4 642.7 518.8 644.8 521.7 646C524.6 647.2 527.5 646.9 530 647.8C532.5 648.7 535 650 536.8 651.6C538.6 653.2 540.1 655.4 541 657.5C541.9 659.6 542.4 661.6 542.2 664C542 666.4 541.3 669.3 540 671.7C538.7 674.1 535.3 677.2 534.4 678.3L587.8 679.4L591 681.4L592 706.7L592.4 756.7L592.3 860L591.4 867.8L589.6 870.6L579.8 882.4L570.4 893.8L567.4 899.6L564.8 901.4L340.6 901.4L339.3 896L338 860L337 740L336.9 712Z"/>
+        <path class="ny__gift" data-k="1" d="M337.6 703.4L341.6 699.7L351.1 695.2C351.7 694.4 352.3 692.4 354.4 690.4C356.4 688.4 361.9 684.5 363.4 683.3L371.8 678.2L392.4 677.8C391.8 676.9 389.6 674.1 388.6 672.2C387.7 670.3 386.8 668.1 386.7 666.2C386.6 664.3 387.2 662.4 387.9 660.6C388.6 658.8 389.7 657.4 391 655.4C392.3 653.4 393.9 650.9 395.6 648.4C397.3 645.9 399.2 642.8 401 640.4C402.8 638 404.6 635.7 406.6 634.2C408.7 632.7 410.8 632 413.3 631.5C415.8 631 418.9 630.8 421.7 631.2C424.5 631.6 426.9 632.2 430 633.7C433.1 635.2 437.1 637.7 440 640C442.9 642.3 445.5 645.1 447.6 647.7C449.7 650.3 451.3 653.1 452.6 655.8C453.9 658.4 454.8 662.3 455.2 663.6C455.7 663.3 456.9 662.2 458 661.8C459.1 661.4 460.5 661.1 461.8 661.2C463.1 661.3 464.5 661.8 465.6 662.6C466.7 663.4 467.8 665.4 468.2 666C468.5 664.9 469.3 662 470.2 659.4C471.1 656.8 472 653.4 473.4 650.6C474.8 647.8 476.5 644.9 478.4 642.4C480.3 639.9 482.7 637.3 485 635.6C487.3 633.9 490 632.9 492.4 632.2C494.8 631.5 497.1 631.3 499.2 631.5C501.3 631.7 502.8 631.9 505 633.4C507.2 634.9 509.8 638.5 512.6 640.6C515.4 642.7 518.8 644.8 521.7 646C524.6 647.2 527.5 646.9 530 647.8C532.5 648.7 535 650 536.8 651.6C538.6 653.2 540.1 655.4 541 657.5C541.9 659.6 542.4 661.6 542.2 664C542 666.4 541.3 669.3 540 671.7C538.7 674.1 535.3 677.2 534.4 678.3L587.8 679.4L591 681.4L592 706.7L592.4 756.7L592.3 860L591.4 867.8L589.6 870.6L579.8 882.4L570.4 893.8L567.4 899.6L564.8 901.4L340.6 901.4L339.3 896L338 860L337 740L336.9 712Z"/>
+        <path class="ny__shine" data-k="2" d="M1284.2 678.4L1286.6 676.2L1337.3 675C1336.3 674.2 1333.1 672.2 1331.6 670.4C1330 668.6 1328.8 666.4 1328 664.3C1327.2 662.2 1326.7 659.8 1327 657.8C1327.3 655.8 1327.8 654.2 1329.8 652.6C1331.8 651 1336.1 650.1 1339 648.2C1341.9 646.3 1344.8 643.2 1347.4 641C1350 638.8 1352.5 636.4 1354.8 635.2C1357.1 634 1359.2 633.6 1361.5 633.6C1363.8 633.6 1365.9 634 1368.4 635.2C1370.9 636.4 1374.1 638.8 1376.6 641C1379.1 643.2 1381.6 646.2 1383.4 648.7C1385.2 651.2 1386.4 653.8 1387.6 656C1388.8 658.2 1389.9 661 1390.4 662C1390.5 661.3 1390.5 658.9 1391 658C1391.5 657.1 1392.2 656.7 1393.4 656.4C1394.6 656.1 1396.5 656 1398.2 656C1399.9 656 1402.1 656 1403.4 656.3C1404.7 656.6 1405.3 656.8 1406 657.8C1406.7 658.8 1407.2 661.7 1407.4 662.5C1407.8 661.4 1408.7 658.6 1410 656C1411.3 653.4 1413.1 649.5 1415 646.8C1416.9 644.1 1419.3 641.5 1421.6 639.8C1423.9 638.1 1426.5 637 1429 636.4C1431.5 635.8 1434.3 635.8 1436.5 636.2C1438.7 636.6 1440 637.3 1442.4 638.8C1444.8 640.3 1447.7 643 1450.8 645C1453.9 647 1458.3 648.7 1460.8 650.6C1463.3 652.5 1464.8 654.2 1465.9 656.2C1467 658.2 1467.6 660.5 1467.5 662.8C1467.4 665.1 1465.9 668.1 1465.2 669.8C1464.5 671.5 1463.7 672.6 1463.4 673.2L1472.3 673.2L1476.4 676.6C1478 677 1483.2 677.9 1486 678.7C1488.8 679.5 1491.2 680.4 1493 681.4C1494.8 682.4 1496 684 1496.6 684.5L1503 687.6L1510.2 690L1512.3 692.4L1512.7 720L1512.8 840L1512.2 862.6L1510 864.9L1402.3 866.8L1329 868L1325.4 867.2L1310.7 859.4L1300.7 852L1286.4 842.7L1284.4 838Z"/>
+        <path class="ny__gift" data-k="2" d="M1284.2 678.4L1286.6 676.2L1337.3 675C1336.3 674.2 1333.1 672.2 1331.6 670.4C1330 668.6 1328.8 666.4 1328 664.3C1327.2 662.2 1326.7 659.8 1327 657.8C1327.3 655.8 1327.8 654.2 1329.8 652.6C1331.8 651 1336.1 650.1 1339 648.2C1341.9 646.3 1344.8 643.2 1347.4 641C1350 638.8 1352.5 636.4 1354.8 635.2C1357.1 634 1359.2 633.6 1361.5 633.6C1363.8 633.6 1365.9 634 1368.4 635.2C1370.9 636.4 1374.1 638.8 1376.6 641C1379.1 643.2 1381.6 646.2 1383.4 648.7C1385.2 651.2 1386.4 653.8 1387.6 656C1388.8 658.2 1389.9 661 1390.4 662C1390.5 661.3 1390.5 658.9 1391 658C1391.5 657.1 1392.2 656.7 1393.4 656.4C1394.6 656.1 1396.5 656 1398.2 656C1399.9 656 1402.1 656 1403.4 656.3C1404.7 656.6 1405.3 656.8 1406 657.8C1406.7 658.8 1407.2 661.7 1407.4 662.5C1407.8 661.4 1408.7 658.6 1410 656C1411.3 653.4 1413.1 649.5 1415 646.8C1416.9 644.1 1419.3 641.5 1421.6 639.8C1423.9 638.1 1426.5 637 1429 636.4C1431.5 635.8 1434.3 635.8 1436.5 636.2C1438.7 636.6 1440 637.3 1442.4 638.8C1444.8 640.3 1447.7 643 1450.8 645C1453.9 647 1458.3 648.7 1460.8 650.6C1463.3 652.5 1464.8 654.2 1465.9 656.2C1467 658.2 1467.6 660.5 1467.5 662.8C1467.4 665.1 1465.9 668.1 1465.2 669.8C1464.5 671.5 1463.7 672.6 1463.4 673.2L1472.3 673.2L1476.4 676.6C1478 677 1483.2 677.9 1486 678.7C1488.8 679.5 1491.2 680.4 1493 681.4C1494.8 682.4 1496 684 1496.6 684.5L1503 687.6L1510.2 690L1512.3 692.4L1512.7 720L1512.8 840L1512.2 862.6L1510 864.9L1402.3 866.8L1329 868L1325.4 867.2L1310.7 859.4L1300.7 852L1286.4 842.7L1284.4 838Z"/>
+        <path class="ny__shine" data-k="3" d="M1544 596.4L1546.2 593.3L1550 592.6L1607 591.7C1606.1 590.9 1603 588.4 1601.4 586.6C1599.8 584.9 1598.4 582.9 1597.6 581.2C1596.8 579.5 1596.4 578 1596.7 576.4C1597 574.8 1598.1 573.5 1599.4 571.4C1600.7 569.3 1602.7 566.6 1604.5 564C1606.3 561.4 1608.4 558 1610.2 555.7C1612 553.4 1613.3 551.5 1615.3 550.2C1617.3 548.9 1619.5 548.3 1622 548C1624.5 547.7 1627.2 547.9 1630.3 548.5C1633.3 549.1 1637.2 550.9 1640.3 551.8C1643.4 552.7 1646 552.5 1648.7 554C1651.4 555.5 1653.9 558.1 1656.3 560.6C1658.7 563.1 1661.3 566.7 1663 569C1664.7 571.3 1665.3 572.7 1666.2 574.4C1667.1 576.1 1667.9 578.2 1668.2 579C1668.7 578.7 1669.5 577.6 1671.2 577.2C1673 576.8 1676.3 576.8 1678.7 576.8C1681.1 576.8 1684.2 576.8 1685.8 577.3C1687.3 577.8 1687.6 579.5 1688 580C1688.8 579 1691.2 575.9 1692.8 574C1694.4 572.1 1695.6 570.4 1697.4 568.4C1699.2 566.4 1701.2 564.2 1703.8 562.2C1706.4 560.2 1709.8 558 1712.8 556.5C1715.8 555 1718.8 553.9 1722 553.2C1725.2 552.5 1728.8 552.3 1732 552.5C1735.2 552.7 1738.3 553.2 1741.2 554.5C1744.1 555.8 1747.4 557.9 1749.6 560C1751.8 562.1 1753.2 564.3 1754.2 567C1755.2 569.7 1755 573.1 1755.4 576C1755.8 578.9 1756.7 581.9 1756.6 584.2C1756.5 586.5 1755.8 588.5 1755 590C1754.2 591.5 1752.5 592.8 1752 593.4C1753.1 593.5 1756.6 593.4 1758.7 594C1760.8 594.6 1763.5 596.3 1764.5 596.8C1765.8 596.9 1769.8 596.9 1772 597.4C1774.2 597.9 1776.3 598.7 1778 599.6C1779.7 600.5 1781.3 602.1 1782 602.6L1800.6 607.6L1803.6 610L1803.6 640L1803.2 697L1801.6 831.4L1799.4 833.6L1722 835L1687 835.8L1610.3 837L1606.8 836.6L1581.2 823.2L1566.2 815.3L1545.3 806.6L1543.7 803.8L1543.8 640Z"/>
+        <path class="ny__gift" data-k="3" d="M1544 596.4L1546.2 593.3L1550 592.6L1607 591.7C1606.1 590.9 1603 588.4 1601.4 586.6C1599.8 584.9 1598.4 582.9 1597.6 581.2C1596.8 579.5 1596.4 578 1596.7 576.4C1597 574.8 1598.1 573.5 1599.4 571.4C1600.7 569.3 1602.7 566.6 1604.5 564C1606.3 561.4 1608.4 558 1610.2 555.7C1612 553.4 1613.3 551.5 1615.3 550.2C1617.3 548.9 1619.5 548.3 1622 548C1624.5 547.7 1627.2 547.9 1630.3 548.5C1633.3 549.1 1637.2 550.9 1640.3 551.8C1643.4 552.7 1646 552.5 1648.7 554C1651.4 555.5 1653.9 558.1 1656.3 560.6C1658.7 563.1 1661.3 566.7 1663 569C1664.7 571.3 1665.3 572.7 1666.2 574.4C1667.1 576.1 1667.9 578.2 1668.2 579C1668.7 578.7 1669.5 577.6 1671.2 577.2C1673 576.8 1676.3 576.8 1678.7 576.8C1681.1 576.8 1684.2 576.8 1685.8 577.3C1687.3 577.8 1687.6 579.5 1688 580C1688.8 579 1691.2 575.9 1692.8 574C1694.4 572.1 1695.6 570.4 1697.4 568.4C1699.2 566.4 1701.2 564.2 1703.8 562.2C1706.4 560.2 1709.8 558 1712.8 556.5C1715.8 555 1718.8 553.9 1722 553.2C1725.2 552.5 1728.8 552.3 1732 552.5C1735.2 552.7 1738.3 553.2 1741.2 554.5C1744.1 555.8 1747.4 557.9 1749.6 560C1751.8 562.1 1753.2 564.3 1754.2 567C1755.2 569.7 1755 573.1 1755.4 576C1755.8 578.9 1756.7 581.9 1756.6 584.2C1756.5 586.5 1755.8 588.5 1755 590C1754.2 591.5 1752.5 592.8 1752 593.4C1753.1 593.5 1756.6 593.4 1758.7 594C1760.8 594.6 1763.5 596.3 1764.5 596.8C1765.8 596.9 1769.8 596.9 1772 597.4C1774.2 597.9 1776.3 598.7 1778 599.6C1779.7 600.5 1781.3 602.1 1782 602.6L1800.6 607.6L1803.6 610L1803.6 640L1803.2 697L1801.6 831.4L1799.4 833.6L1722 835L1687 835.8L1610.3 837L1606.8 836.6L1581.2 823.2L1566.2 815.3L1545.3 806.6L1543.7 803.8L1543.8 640Z"/>
+      </svg>
+      <div class="ny__label" data-k="0" style="left:10.156%;top:60.972%;width:5.729%;height:6.574%"><span>Скидка 50% на перегон</span></div>
+      <div class="ny__label" data-k="1" style="left:20.417%;top:69.815%;width:6.771%;height:7.593%"><span>Дополнительный инструментальный ящик с комплектом омедненного инструмента</span></div>
+      <div class="ny__label" data-k="2" style="left:70.807%;top:68.889%;width:6.302%;height:7.222%"><span>Скидка 5% на новый ППЦ в 2027 г.</span></div>
+      <div class="ny__label" data-k="3" style="left:85.781%;top:62.037%;width:6.250%;height:7.963%"><span>Гарантия 36 месяцев + комплект ЗИП в подарок</span></div>
+    </div>
+    <p class="ny__legal" id="nyLegal"><span>ООО «Энергомаш», ИНН 7415011651, ОГРН 1027401995455</span><a href="#pravila-akcii" data-doc>Правила акции</a><a href="#politika" data-doc>Политика обработки данных</a></p>
+    <div class="ny__tags">
+      <div class="ny__tag">Дополнительный инструментальный ящик с комплектом омедненного инструмента</div>
+      <div class="ny__tag">Скидка 50% на перегон</div>
+      <div class="ny__tag">Скидка 5% на новый ППЦ в 2027 г.</div>
+      <div class="ny__tag">Гарантия 36 месяцев + комплект ЗИП в подарок</div>
+    </div>
+
+    <div class="ny__hint" id="nyHint">Листайте вниз</div>
+    <button class="ny__cta" id="nyCta" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18v10H3z" fill="#fff3d6"/><path d="M2 7h20v4.6H2z" fill="#ffffff"/><path d="M10 7h4v14h-4z" fill="#f0a51a"/><path d="M12 7C10 1.6 4.6 2 5.6 5.4 6 6.8 9.4 7 12 7c2.6 0 6-.2 6.400-1.600C19.400 2 14 1.600 12 7z" fill="#ffc94d"/></svg>
+      Получить подарок
+    </button>
+    <!-- Шкала прогресса: по шарам можно перейти к стоп-кадру -->
+    <div class="ny-prog" id="nyProg" aria-hidden="false">
+      <div class="ny-prog__track"></div>
+      <div class="ny-prog__fill"></div>
+      <button class="ny-prog__ball" type="button" data-stop="0" style="--glow:rgba(255,90,70,.95)" aria-label="Перейти к дому">
+        <svg viewBox="0 0 30 36" aria-hidden="true"><defs><radialGradient id="nyB0" cx="35%" cy="38%" r="70%"><stop offset="0" stop-color="#ff7a6b"/><stop offset="1" stop-color="#a8121b"/></radialGradient></defs>
+          <path d="M15 0v5" stroke="#e8c26a" stroke-width="1.2"/><rect x="11" y="4" width="8" height="5" rx="1.2" fill="#d9a93c"/><circle cx="15" cy="21.5" r="13" fill="url(#nyB0)"/>
+          <ellipse cx="10.5" cy="16" rx="3.2" ry="2.2" fill="#fff" opacity=".55" transform="rotate(-30 10.5 16)"/></svg>
+      </button>
+      <button class="ny-prog__ball" type="button" data-stop="1" style="--glow:rgba(90,230,120,.9)" aria-label="Перейти к ёлке">
+        <svg viewBox="0 0 30 36" aria-hidden="true"><defs><radialGradient id="nyB1" cx="35%" cy="38%" r="70%"><stop offset="0" stop-color="#7fe08a"/><stop offset="1" stop-color="#146b2a"/></radialGradient></defs>
+          <path d="M15 0v5" stroke="#e8c26a" stroke-width="1.2"/><rect x="11" y="4" width="8" height="5" rx="1.2" fill="#d9a93c"/><circle cx="15" cy="21.5" r="13" fill="url(#nyB1)"/>
+          <ellipse cx="10.5" cy="16" rx="3.2" ry="2.2" fill="#fff" opacity=".55" transform="rotate(-30 10.5 16)"/></svg>
+      </button>
+      <button class="ny-prog__ball" type="button" data-stop="2" style="--glow:rgba(255,210,90,.95)" aria-label="Перейти к Санте">
+        <svg viewBox="0 0 30 36" aria-hidden="true"><defs><radialGradient id="nyB2" cx="35%" cy="38%" r="70%"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#b07810"/></radialGradient></defs>
+          <path d="M15 0v5" stroke="#e8c26a" stroke-width="1.2"/><rect x="11" y="4" width="8" height="5" rx="1.2" fill="#d9a93c"/><circle cx="15" cy="21.5" r="13" fill="url(#nyB2)"/>
+          <ellipse cx="10.5" cy="16" rx="3.2" ry="2.2" fill="#fff" opacity=".55" transform="rotate(-30 10.5 16)"/></svg>
+      </button>
+      <div class="ny-prog__head"><svg viewBox="-12 -12 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none">
+        <path d="M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5"/><path d="M-2.5-7.5 0-5 2.5-7.5M-2.5 7.5 0 5 2.5 7.5M-7.7-1.5-4.3-2.5-5.2-5.8M7.7 1.5 4.3 2.5 5.2 5.8M-7.7 1.5-4.3 2.5-5.2 5.8M7.7-1.5 4.3-2.5 5.2-5.8"/></g></svg></div>
+    </div>
+    <!--LOAD--><div class="ny-load" id="nyLoader" role="progressbar" aria-label="Загрузка" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="ny-load__bg"></div><div class="ny-load__snow"></div>
+      <div class="ny-load__box">
+        <div class="ny-load__glow"></div><div class="ny-load__line"></div>
+        <div class="ny-load__car" id="nyLoadCar"><svg viewBox="0 0 974 349" aria-hidden="true"><defs><linearGradient id="nyLc" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="75.3" y2="300.8"><stop stop-color="#ff7764"/><stop offset=".26" stop-color="#ec2d36"/><stop offset="1" stop-color="#8e0f24"/></linearGradient><linearGradient id="nyLt" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="86.5" y2="244.8"><stop stop-color="#306068"/><stop offset="1" stop-color="#143d46"/></linearGradient><g id="nyLw"><circle r="30.1" fill="#427173" stroke="#bdebe1" stroke-opacity=".82" stroke-width="2.2"/><circle r="18.2" fill="#082b2e" stroke="#ddf5ff" stroke-opacity=".8" stroke-width="2.2"/><circle r="9.4" fill="#e6f4fa"/></g></defs><g fill="#427173" stroke="#bdebe1" stroke-opacity=".82" stroke-width="2.2"><path d="M106.3 248H501.3C502.6 248 503.7 249.1 503.7 250.4V256C503.7 257.3 502.6 258.4 501.3 258.4H106.3C105 258.4 103.9 257.3 103.9 256V250.4C103.9 249.1 105 248 106.3 248Z"/><path d="M498.1 230.4H665.2C666.6 230.4 667.6 231.5 667.6 232.8V237.6C667.6 238.9 666.6 240 665.2 240H498.1C496.8 240 495.7 238.9 495.7 237.6V232.8C495.7 231.5 496.8 230.4 498.1 230.4Z"/><path d="M348.6 262.4H411C412.7 262.4 414.2 263.8 414.2 265.6V283.2C414.2 285 412.7 286.4 411 286.4H348.6C346.8 286.4 345.4 285 345.4 283.2V265.6C345.4 263.8 346.8 262.4 348.6 262.4Z"/><path d="M520.5 257.6H891.5C892.8 257.6 893.9 258.7 893.9 260V268C893.9 269.3 892.8 270.4 891.5 270.4H520.5C519.2 270.4 518.1 269.3 518.1 268V260C518.1 258.7 519.2 257.6 520.5 257.6Z"/><path d="M577.3 240H663.6L673.2 257.6H567.7L577.3 240Z"/><path d="M702 262.4H766C771.3 262.4 775.6 266.7 775.6 272V289.6C775.6 294.9 771.3 299.2 766 299.2H702C696.7 299.2 692.4 294.9 692.4 289.6V272C692.4 266.7 696.7 262.4 702 262.4Z"/><path fill="url(#nyLc)" stroke-width="3.6" d="M724.4 286.4V120.1C724.4 92.9 737.2 81.7 761.2 80.1L829.9 75.3C852.3 74.5 865.1 83.3 871.5 102.5L893.9 172.8C898.7 184 901.9 193.6 901.9 208V288C901.9 296 897.1 300.8 889.1 300.8H879.5C879.5 267.2 860.3 246.4 836.3 246.4C812.3 246.4 793.2 265.6 793.2 291.2H729.2C726 291.2 724.4 289.6 724.4 286.4Z"/><path d="M878.7 280H901.1C903.3 280 905.1 281.8 905.1 284V295.2C905.1 297.4 903.3 299.2 901.1 299.2H878.7C876.5 299.2 874.7 297.4 874.7 295.2V284C874.7 281.8 876.5 280 878.7 280Z"/><path fill="url(#nyLt)" stroke-width="3.6" d="M116.7 86.5H663.6C681.2 86.5 692.4 104.1 692.4 156.9C692.4 208 682.8 225.6 665.2 225.6H519.7C506.9 225.6 500.5 230.4 495.7 236.8C492.5 241.6 486.1 244.8 476.5 244.8H118.3C97.5 244.8 84.8 219.2 84.8 165.7C84.8 112.1 97.5 86.5 116.7 86.5Z"/><path d="M198.3 73.7H228.7C230.9 73.7 232.7 75.5 232.7 77.7V82.5C232.7 84.7 230.9 86.5 228.7 86.5H198.3C196.1 86.5 194.3 84.7 194.3 82.5V77.7C194.3 75.5 196.1 73.7 198.3 73.7Z"/><path d="M380.6 73.7H411C413.2 73.7 415 75.5 415 77.7V82.5C415 84.7 413.2 86.5 411 86.5H380.6C378.4 86.5 376.6 84.7 376.6 82.5V77.7C376.6 75.5 378.4 73.7 380.6 73.7Z"/><path d="M562.9 73.7H593.3C595.5 73.7 597.3 75.5 597.3 77.7V82.5C597.3 84.7 595.5 86.5 593.3 86.5H562.9C560.7 86.5 558.9 84.7 558.9 82.5V77.7C558.9 75.5 560.7 73.7 562.9 73.7Z"/><path d="M82.4 248H98.3C99.7 248 100.7 249.1 100.7 250.4V256C100.7 257.3 99.7 258.4 98.3 258.4H82.4C81 258.4 80 257.3 80 256V250.4C80 249.1 81 248 82.4 248Z"/></g><use href="#nyLw" x="143.9" y="288"/><use href="#nyLw" x="220.7" y="288"/><use href="#nyLw" x="297.4" y="288"/><use href="#nyLw" x="577.3" y="288"/><use href="#nyLw" x="653.2" y="288"/><use href="#nyLw" x="836.3" y="288"/></svg><canvas id="nyLoadLiq"></canvas><svg viewBox="0 0 974 349" aria-hidden="true"><defs><radialGradient id="nyLq"><stop stop-color="#ffcc50" stop-opacity=".45"/><stop offset=".17" stop-color="#ffcc50" stop-opacity=".38"/><stop offset=".33" stop-color="#ffcc50" stop-opacity=".23"/><stop offset=".5" stop-color="#ffcc50" stop-opacity=".09"/><stop offset=".67" stop-color="#ffcc50" stop-opacity=".03"/><stop offset=".83" stop-color="#ffcc50" stop-opacity="0"/><stop offset="1" stop-color="#ffcc50" stop-opacity="0"/></radialGradient><g id="nyLl"><circle r="14.9" fill="url(#nyLq)"/><circle r="4" fill="#fff8ac"/></g><filter id="nyLs" x="-3%" y="-20%" width="106%" height="150%"><feDropShadow dx="0" dy="1.45" stdDeviation="2.18" flood-color="#0d1534" flood-opacity=".55"/></filter><linearGradient id="nyLh" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="70.4" y2="113.7"><stop stop-color="#fff"/><stop offset="1" stop-color="#cfe0f5"/></linearGradient><linearGradient id="nyLr" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="34.2" y2="76.9"><stop stop-color="#ff5a4e"/><stop offset="1" stop-color="#a9141c"/></linearGradient><radialGradient id="nyLp" cx=".4" cy=".35" r=".7"><stop stop-color="#fff"/><stop offset="1" stop-color="#cfdcf0"/></radialGradient><radialGradient id="nyLg"><stop stop-color="#ffd27a" stop-opacity=".75"/><stop offset=".45" stop-color="#ffd27a" stop-opacity=".25"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient><linearGradient id="nyLb" gradientUnits="userSpaceOnUse" x1="897.9" x2="1196.4" y1="0" y2="0"><stop stop-color="#fff3c4" stop-opacity=".9"/><stop offset=".35" stop-color="#fff3c4" stop-opacity=".4"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient><radialGradient id="nyLf"><stop stop-color="#fff6d2" stop-opacity=".75"/><stop offset="1" stop-color="#fff6d2" stop-opacity="0"/></radialGradient></defs><path d="M259.1 80.1V65.7M350.2 80.1V65.7M441.4 80.1V65.7M532.5 80.1V65.7M167.9 80.1H623.7V65.7H167.9V80.1ZM428.6 258.4V300.8M423.8 302.4H441.4M436.6 258.4V300.8M106.3 284.8C106.3 274.8 110.3 265.3 117.3 258.2C124.4 251.2 134 247.2 143.9 247.2C153.9 247.2 163.4 251.2 170.5 258.2C177.5 265.3 181.5 274.8 181.5 284.8M183.1 284.8C183.1 274.8 187.1 265.3 194.1 258.2C201.2 251.2 210.7 247.2 220.7 247.2C230.6 247.2 240.2 251.2 247.2 258.2C254.3 265.3 258.3 274.8 258.3 284.8M259.9 284.8C259.9 274.8 263.8 265.3 270.9 258.2C277.9 251.2 287.5 247.2 297.4 247.2C307.4 247.2 317 251.2 324 258.2C331.1 265.3 335 274.8 335 284.8M539.7 284.8C539.7 274.8 543.7 265.3 550.7 258.2C557.8 251.2 567.3 247.2 577.3 247.2C587.2 247.2 596.8 251.2 603.8 258.2C610.9 265.3 614.9 274.8 614.9 284.8M615.7 284.8C615.7 274.8 619.6 265.3 626.7 258.2C633.7 251.2 643.3 247.2 653.2 247.2C663.2 247.2 672.8 251.2 679.8 258.2C686.9 265.3 690.8 274.8 690.8 284.8M861.9 128.1L882.7 123.3M889.9 200H901.1M889.9 209.6H901.9M889.9 219.2H901.9" fill="none" stroke="#bdebe1" stroke-opacity=".93" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M80 107.3V240M68.8 107.3V240M68.8 118.5H80M68.8 137.7H80M68.8 156.9H80M68.8 176H80M68.8 195.2H80M68.8 214.4H80M68.8 233.6H80" fill="none" stroke="#bdebe1" stroke-opacity=".93" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><path fill="#082b2e" d="M796.4 120.1H852.3C858.7 120.1 861.9 123.3 864.3 129.7L879.5 172.8C881.1 177.6 879.5 180.8 874.7 180.8H802.8C798 180.8 796.4 179.2 796.4 174.4V120.1ZM769.2 124.9H742C738.5 124.9 735.6 127.7 735.6 131.3V164.9C735.6 168.4 738.5 171.2 742 171.2H769.2C772.7 171.2 775.6 168.4 775.6 164.9V131.3C775.6 127.7 772.7 124.9 769.2 124.9ZM821.1 195.2H808.3C807 195.2 805.9 196.3 805.9 197.6C805.9 199 807 200 808.3 200H821.1C822.5 200 823.5 199 823.5 197.6C823.5 196.3 822.5 195.2 821.1 195.2ZM887.5 190.4H900.3C901.9 196.8 901.9 201.6 901.9 208V232H889.1L887.5 190.4ZM887.5 120.1H883.5C881.3 120.1 879.5 121.9 879.5 124.1V149.7C879.5 151.9 881.3 153.7 883.5 153.7H887.5C889.7 153.7 891.5 151.9 891.5 149.7V124.1C891.5 121.9 889.7 120.1 887.5 120.1Z"/><path fill="#bbe7f8" fill-opacity=".42" d="M809.1 177.6L834.7 121.7H847.5L820.3 177.6H809.1Z"/><path fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.9" stroke-linecap="round" d="M121.5 104.1H658.8C668.4 104.1 674.8 110.5 678 123.3M103.9 216C107.1 227.2 111.9 233.6 121.5 233.6H287.8"/><path fill="#fff9e8" filter="url(#nyLs)" d="M182.8 188C178.9 188 175.5 187.4 172.5 186C169.4 184.7 166.9 182.8 164.9 180.3L172.3 173.5C173.6 175.1 175.1 176.3 176.8 177.2C178.4 178 180.2 178.4 182.2 178.4C183.8 178.4 185.3 178.1 186.5 177.6C187.8 177 188.9 176.2 189.9 175.2C190.8 174.1 191.5 172.8 192.1 171.4C192.5 169.9 192.8 168.3 192.8 166.5C192.8 164.8 192.5 163.1 192.1 161.7C191.5 160.2 190.8 159 189.9 157.9C188.9 156.9 187.8 156.1 186.5 155.5C185.3 155 183.8 154.7 182.2 154.7C180.2 154.7 178.4 155.1 176.8 155.9C175.1 156.8 173.6 158 172.3 159.6L164.9 152.8C166.9 150.3 169.4 148.4 172.5 147C175.5 145.7 178.9 145 182.8 145C186 145 188.9 145.5 191.6 146.5C194.2 147.6 196.5 149.1 198.4 151C200.4 152.9 201.9 155.2 203 157.9C204.1 160.5 204.6 163.4 204.6 166.5C204.6 169.7 204.1 172.6 203 175.2C201.9 177.8 200.4 180.1 198.4 182C196.5 184 194.2 185.5 191.6 186.5C188.9 187.5 186 188 182.8 188ZM177.3 170.7V162.1H196.8V170.7H177.3ZM241 187.2V145.8H252.7V187.2H241ZM213.3 187.2V145.8H225.1V187.2H213.3ZM224.3 171.1V161.3H241.8V171.1H224.3ZM264 187.2V145.8H296.5V154.9H275.6V178.1H297.3V187.2H264ZM274.8 170.6V161.9H294V170.6H274.8ZM306.4 187.2V145.8H325.3C329 145.8 332.3 146.4 335.1 147.7C337.8 148.9 339.9 150.6 341.5 152.9C343 155.2 343.7 158 343.7 161.1C343.7 164.2 343 167 341.5 169.3C339.9 171.5 337.8 173.3 335.1 174.5C332.3 175.8 329 176.4 325.3 176.4H312.9L318.1 171.3V187.2H306.4ZM318.1 172.6L312.9 167.2H324.5C327 167.2 328.8 166.6 330.1 165.6C331.3 164.5 331.9 163 331.9 161.1C331.9 159.2 331.3 157.8 330.1 156.7C328.8 155.6 327 155.1 324.5 155.1H312.9L318.1 149.7V172.6ZM352 187.2V145.8H382.3V155.1H360.9L363.5 152.5V187.2H352ZM410.4 188C407.1 188 404 187.5 401.2 186.4C398.4 185.4 395.9 183.9 393.9 182C391.8 180 390.2 177.7 389.1 175.1C387.9 172.5 387.4 169.6 387.4 166.5C387.4 163.4 387.9 160.5 389.1 158C390.2 155.4 391.8 153.1 393.9 151.1C395.9 149.2 398.4 147.7 401.2 146.6C404 145.6 407 145 410.3 145C413.7 145 416.8 145.6 419.5 146.6C422.4 147.7 424.8 149.2 426.8 151.1C428.9 153.1 430.5 155.3 431.6 157.9C432.8 160.5 433.4 163.4 433.4 166.5C433.4 169.6 432.8 172.5 431.6 175.1C430.5 177.8 428.9 180 426.8 182C424.8 183.9 422.4 185.4 419.5 186.4C416.8 187.5 413.7 188 410.4 188ZM410.3 178.4C411.9 178.4 413.4 178.1 414.7 177.6C416.1 177 417.3 176.2 418.3 175.2C419.3 174.1 420.1 172.8 420.6 171.4C421.2 170 421.5 168.3 421.5 166.5C421.5 164.7 421.2 163.1 420.6 161.7C420.1 160.2 419.3 159 418.3 157.9C417.3 156.9 416.1 156.1 414.7 155.5C413.4 155 411.9 154.7 410.3 154.7C408.8 154.7 407.3 155 405.9 155.5C404.6 156.1 403.4 156.9 402.4 157.9C401.4 159 400.6 160.2 400 161.7C399.5 163.1 399.2 164.7 399.2 166.5C399.2 168.3 399.5 170 400 171.4C400.6 172.8 401.4 174.1 402.4 175.2C403.4 176.2 404.6 177 405.9 177.6C407.3 178.1 408.8 178.4 410.3 178.4ZM442 187.2V145.8H451.7L468.8 174H463.7L480.5 145.8H490L490.1 187.2H479.3L479.3 162.2H481.1L468.6 183.2H463.4L450.5 162.2H452.8V187.2H442ZM497.2 187.2L515.6 145.8H527.1L545.4 187.2H533.2L518.9 151.6H523.5L509.2 187.2H497.2ZM507.2 179.2L510.3 170.5H530.5L533.5 179.2H507.2ZM552.6 187.2V145.8H564.1V180.6L561.5 178H577.4L574.9 180.6V145.8H586.5V180.6L583.8 178H599.8L597.2 180.6V145.8H608.7V187.2H552.6Z"/><path fill="none" stroke="#091e26" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" d="M95.9 97.7C128.5 120.1 161 120.1 193.5 97.7C226 120.1 258.5 120.1 291 97.7C323.6 120.1 356.1 120.1 388.6 97.7C421.1 120.1 453.6 120.1 486.1 97.7C518.6 120.1 551.2 120.1 583.7 97.7C616.2 120.1 648.7 120.1 681.2 97.7"/><path stroke="#8daeb3" stroke-width="8" stroke-linecap="round" d="M112.2 111h0M144.7 118.5h0M177.2 111h0M209.7 111h0M242.3 118.5h0M274.8 111h0M307.3 111h0M339.8 118.5h0M372.3 111h0M404.8 111h0M437.4 118.5h0M469.9 111h0M502.4 111h0M534.9 118.5h0M567.4 111h0M599.9 111h0M632.4 118.5h0M665 111h0M681.2 101.7h0"/><g id="nyLoadLamps"><use href="#nyLl" x="112.2" y="111"/><use href="#nyLl" x="144.7" y="118.5"/><use href="#nyLl" x="177.2" y="111"/><use href="#nyLl" x="209.7" y="111"/><use href="#nyLl" x="242.3" y="118.5"/><use href="#nyLl" x="274.8" y="111"/><use href="#nyLl" x="307.3" y="111"/><use href="#nyLl" x="339.8" y="118.5"/><use href="#nyLl" x="372.3" y="111"/><use href="#nyLl" x="404.8" y="111"/><use href="#nyLl" x="437.4" y="118.5"/><use href="#nyLl" x="469.9" y="111"/><use href="#nyLl" x="502.4" y="111"/><use href="#nyLl" x="534.9" y="118.5"/><use href="#nyLl" x="567.4" y="111"/><use href="#nyLl" x="599.9" y="111"/><use href="#nyLl" x="632.4" y="118.5"/><use href="#nyLl" x="665" y="111"/><use href="#nyLl" x="681.2" y="101.7"/></g><path fill="url(#nyLh)" d="M726 113.7C724.4 89.7 737.2 76.9 761.2 75.3L829.9 70.5C850.7 69.7 865.1 76.9 871.5 94.5C863.5 91.3 858.7 97.7 850.7 92.9C841.1 88.1 834.7 97.7 823.5 92.9C812.3 88.1 805.9 99.3 794.8 94.5C783.6 89.7 777.2 100.9 766 96.1C753.2 91.3 750 107.3 740.4 104.1C734 102.5 732.4 112.1 726 113.7Z"/><path fill="url(#nyLr)" d="M769.2 76.9C774 43.3 802.8 27.3 834.7 36.9C817.1 38.5 817.1 48.1 826.7 70.5L769.2 76.9Z"/><path fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" d="M764.4 78.5C783.6 72.1 812.3 68.9 833.1 70.5"/><circle cx="837.9" cy="38.5" r="8.8" fill="url(#nyLp)"/><path fill="#b8d6db" d="M898.7 240H885.1C882.9 240 881.1 241.8 881.1 244V252C881.1 254.2 882.9 256 885.1 256H898.7C900.9 256 902.7 254.2 902.7 252V244C902.7 241.8 900.9 240 898.7 240Z"/><g class="ny-load__beam"><circle cx="891.9" cy="248" r="34" fill="url(#nyLg)"/><path fill="#fffedb" d="M898.7 240H885.1C882.9 240 881.1 241.8 881.1 244V252C881.1 254.2 882.9 256 885.1 256H898.7C900.9 256 902.7 254.2 902.7 252V244C902.7 241.8 900.9 240 898.7 240Z"/><path fill="url(#nyLb)" d="M897.9 241.5L1196.4 187.5V330.4H926.5L897.9 254.2V241.5Z"/><path fill="url(#nyLf)" d="M1037.6 331.2C1120.9 331.2 1188.5 327.3 1188.5 322.5C1188.5 317.7 1120.9 313.8 1037.6 313.8C954.3 313.8 886.8 317.7 886.8 322.5C886.8 327.3 954.3 331.2 1037.6 331.2Z"/></g></svg></div>
+        <p class="ny-load__pct" id="nyLoadPct">0%</p><p class="ny-load__cap" id="nyLoadCap">Готовимся к рейсу</p>
+      </div>
+    </div><!--/LOAD-->
+  </div>
+</section>
+
+<!-- Окно подарка. Заявка пока никуда не отправляется: адрес отправки (форма Тильды, CRM или почта) подключим, когда он будет известен -->
+<div class="ny-doc" id="nyDoc" role="dialog" aria-modal="true" aria-label="Документ">
+  <div class="ny-doc__card"><iframe title="Документ"></iframe><button class="ny-doc__close" type="button" aria-label="Закрыть документ">&times;</button></div>
+</div>
+<div class="ny-modal" id="nyModal" role="dialog" aria-modal="true" aria-labelledby="nyModalGift">
+  <div class="ny-modal__card">
+    <button class="ny-modal__close" type="button" aria-label="Закрыть">&times;</button>
+    <p class="ny-modal__kicker">Ваш подарок</p>
+    <p class="ny-modal__gift" id="nyModalGift"></p>
+    <p class="ny-modal__label">Промокод</p>
+    <div class="ny-modal__code"><svg class="ny-modal__lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V7.8a5 5 0 0 1 10 0v2.7" fill="none" stroke="#8c1b0c" stroke-width="2.4" stroke-linecap="round"/><rect x="4.4" y="10.2" width="15.2" height="11" rx="2.6" fill="#8c1b0c"/><path d="M12 14.4v2.8" stroke="#ffe3b5" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <b id="nyPromo" aria-live="polite">Откроется после заявки</b><button class="ny-modal__copy" type="button">Скопировать</button></div>
+    <p class="ny-modal__text">Оставьте номер телефона, и промокод откроется. Он работает только вместе с&nbsp;заявкой: менеджер сверит ваш номер.</p>
+    <form class="ny-modal__form" novalidate>
+      <input class="ny-modal__phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-label="Номер телефона">
+      <label class="ny-modal__check"><input type="checkbox" id="nyPd"><span>Даю <a href="#soglasie-pd" data-doc>согласие на обработку персональных данных</a></span></label>
+      <label class="ny-modal__check"><input type="checkbox" id="nyAds"><span>Хочу получать предложения и даю <a href="#soglasie-reklama" data-doc>согласие на рекламу</a> (необязательно)</span></label>
+      <p class="ny-modal__err" aria-live="polite"></p>
+      <button class="ny-modal__send" type="submit">Получить промокод</button>
+      <p class="ny-modal__more"><a href="#pravila-akcii" data-doc>Правила акции</a> и <a href="#politika" data-doc>политика обработки данных</a></p>
+    </form>
+    <p class="ny-modal__done">Спасибо! Промокод закреплён за номером <b id="nyPhoneOut"></b>. Назовите менеджеру промокод и&nbsp;этот номер, без заявки подарок не&nbsp;действует.</p>
+  </div>
+</div>
