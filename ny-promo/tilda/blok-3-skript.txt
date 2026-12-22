@@ -141,8 +141,8 @@
       }
       if (p >= 1) {
         if (!full) { full = now; el.classList.add("is-full"); }
-        else if (now - full > 600 && !el.classList.contains("is-go")) { el.classList.add("is-go"); snow.pause(false); }
-        if (now - full > 1650) { gone = true; el.parentNode.removeChild(el); window.removeEventListener("resize", size); return; }
+        else if (now - full > 350 && !el.classList.contains("is-go")) { el.classList.add("is-go"); snow.pause(false); }
+        if (now - full > 800) { gone = true; el.parentNode.removeChild(el); window.removeEventListener("resize", size); return; }
       }
       draw(); requestAnimationFrame(step);
     }

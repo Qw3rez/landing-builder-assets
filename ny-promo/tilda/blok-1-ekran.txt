@@ -271,10 +271,8 @@
   .ny-load__pct, .ny-load__cap { position: absolute; left: 0; right: 0; margin: 0; text-align: center; }
   .ny-load__pct { top: calc(452 * var(--u)); font: 400 calc(98 * var(--u))/1.25 "Lobster", "Segoe Script", cursive; }
   .ny-load__cap { top: calc(572 * var(--u)); font-size: calc(28 * var(--u)); line-height: 1.25; color: #d5f4ea; }
-  .ny-load__bg, .ny-load__snow, .ny-load__glow, .ny-load__line, .ny-load__pct, .ny-load__cap { transition: opacity .55s ease .12s; }
-  .ny-load.is-go { pointer-events: none; }
-  .ny-load.is-go > .ny-load__bg, .ny-load.is-go > .ny-load__snow, .ny-load.is-go .ny-load__glow, .ny-load.is-go .ny-load__line, .ny-load.is-go .ny-load__pct, .ny-load.is-go .ny-load__cap { opacity: 0 !important; }
-  .ny-load.is-go .ny-load__car { transform: translateX(calc(50vw + 640 * var(--u))); transition: transform .94s cubic-bezier(.5, 0, .85, .55); }
+  .ny-load { transition: opacity .4s ease; }
+  .ny-load.is-go { opacity: 0; pointer-events: none; }   /* бак полон: заставка целиком мягко гаснет, цистерна стоит на месте */
   @media (max-aspect-ratio: 2/3) {
     .ny-load { --u: min(100vw / 352, 100vh / 720); }
     .ny-load__box { width: calc(352 * var(--u)); }
@@ -287,7 +285,6 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .ny-load__snow { animation: none; }
-    .ny-load.is-go .ny-load__car { transform: none; opacity: 0; transition: opacity .4s; }
   }
 
 
