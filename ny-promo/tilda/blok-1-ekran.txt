@@ -168,6 +168,35 @@
   .is-lit .ny__hand { visibility: hidden; } .is-lit .ny__gifts .ny__gift { animation: none; }
   #ny:not(.is-tip) .ny__tip, #ny:not(.is-tip) .ny__tags .ny__pill { display: none; }
 
+  /* Шары на ёлке: по очереди мягко загораются, по нажатию открывается карточка модели */
+  .ny__toys { --v: 0; position: absolute; left: 0; top: 0; opacity: var(--v); visibility: hidden; pointer-events: none; }
+  .ny__toy { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .ny__toys.is-live .ny__toy { pointer-events: auto; }
+  .ny__toy::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #ffd98a; opacity: 0; transition: opacity .25s;
+    box-shadow: 0 0 18px rgba(255, 200, 90, .9), 0 0 44px rgba(255, 170, 60, .55), inset 0 0 22px rgba(255, 208, 138, .45); }
+  .ny__toy:hover::before, .ny__toy:focus-visible::before { opacity: 1; animation: none; } .ny__toy:focus-visible { outline: none; }
+  .is-toy .is-live .ny__toy::before { animation: nyToy 8s ease-in-out infinite; animation-delay: calc(var(--k, 0) * 2s); }
+  .is-toy .is-live .ny__toy:hover::before { animation: none; }
+  @keyframes nyToy { 0%, 25%, 100% { opacity: 0; } 9%, 16% { opacity: 1; } }
+  .ny__toy i { position: absolute; right: 2%; bottom: 4%; width: clamp(24px, 21%, 44px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 2px solid #ffd27a;
+    font: 700 clamp(14px, .95vw, 24px)/1 Georgia, "Times New Roman", serif; font-style: italic; color: #fff8ea; background: linear-gradient(180deg, #e2322f, #a9121a); box-shadow: 0 0 12px rgba(255, 196, 110, .6), 0 3px 8px rgba(0,0,0,.5); transition: transform .2s; }
+  .ny__toy:hover i { transform: scale(1.14); }
+  .ny__toy.is-under i, .is-toy .is-live .ny__toy.is-under::before { opacity: 0; animation: none; }   /* шар закрыт текстом: значок не рисуем */
+  .ny-toy__item { display: none; } .ny-toy__item.is-on { display: block; }
+  .ny-toy .ny-modal__gift { margin-bottom: 6px; font-size: clamp(22px, 6.8vw, 30px); }
+  .ny-toy__type { margin: 0 0 16px; font-size: 16px; line-height: 1.35; color: #4a2410; }
+  .ny-toy__spec { margin: 0 0 18px; padding: 4px 16px; border-radius: 12px; background: rgba(255, 255, 255, .55); text-align: left; font-size: 15px; line-height: 1.35; color: #3a1306; }
+  .ny-toy__spec div { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 10px; padding: 8px 0; } .ny-toy__spec div + div { border-top: 1px solid rgba(181, 101, 46, .28); }
+  .ny-toy__spec dt { margin: 0; color: #7a4a2a; } .ny-toy__spec dd { margin: 0; font-weight: 600; }
+  .ny-toy a.ny-toy__go { display: block; padding: 14px; border-radius: 10px; font-size: 17px; font-weight: 700; line-height: 1.2; color: #fff; text-decoration: none; background: linear-gradient(90deg, #c0392b, #e0602a); box-shadow: 0 6px 18px rgba(192, 57, 43, .35); }
+  .ny-toy a.ny-toy__go:hover { filter: brightness(1.06); }
+  .ny-toy__note { margin: 10px 0 0; font-size: 13px; color: #6b3518; }
+  @media (max-width: 380px) { .ny-toy__spec { padding: 4px 12px; font-size: 14px; } .ny-toy__spec div { grid-template-columns: 7.6em minmax(0, 1fr); gap: 8px; } }
+  @media (max-width: 340px) { .ny-toy__spec { font-size: 13px; } .ny-toy__spec div { grid-template-columns: 6.6em minmax(0, 1fr); } .ny-toy .ny-modal__gift { font-size: 19px; } }
+  /* телефон боком: поздравление у ёлки уже, чтобы не закрывать шары */
+  @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .ny__slide[data-stop="1"] { max-width: 46vw; } }
+  @media (max-height: 620px) { .ny-toy__spec div { padding: 5px 0; } .ny-toy__type { margin-bottom: 10px; } }
+
   /* Шкала прогресса справа: леденцовая трость, на стоп-кадрах ёлочные шары, по ней едет снежинка */
   .ny-prog { --p: 0; position: absolute; right: clamp(14px, 2vw, 34px); top: 50%; height: min(62vh, 560px); width: 34px;
     transform: translateY(-50%); z-index: 5; pointer-events: none; }
@@ -221,7 +250,7 @@
   .ny__cta.is-off { visibility: hidden; }
   /* мгновенный переход к подаркам: снимок прошлой сцены тает за полсекунды, вместе с ним сменяются тексты */
   .ny__shot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .5s ease-in-out; }
-  .is-cut .ny__slide, .is-cut .ny__scrim, .is-cut .ny__gifts, .is-cut .ny__tags, .is-cut .ny__legal, .is-cut .ny__tip, .is-cut .ny__cta { transition: opacity .5s ease-in-out, visibility .5s; }
+  .is-cut .ny__slide, .is-cut .ny__scrim, .is-cut .ny__gifts, .is-cut .ny__toys, .is-cut .ny__tags, .is-cut .ny__legal, .is-cut .ny__tip, .is-cut .ny__cta { transition: opacity .5s ease-in-out, visibility .5s; }
   .ny__cta:focus-visible { outline: 3px solid #fff3c4; outline-offset: 3px; }
   @media (max-aspect-ratio: 1/1) {
     .ny__cta { left: 20px; right: 20px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-height: 52px; font-size: 18px; }
@@ -288,14 +317,21 @@
   }
 
 
-  @media (prefers-reduced-motion: reduce) { .ny__hint *, .ny__hand, .ny__hand svg, .ny__gift, .ny__tag, .ny__pill svg { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .ny__toy::before, .ny__hint *, .ny__hand, .ny__hand svg, .ny__gift, .ny__tag, .ny__pill svg { animation: none !important; } }
 </style>
-<section class="ny is-tip" id="ny">
+<section class="ny is-tip is-toy" id="ny">
   <div class="ny__stage">
     <canvas class="ny__canvas" id="nyCanvas"></canvas>
     <canvas class="ny__snow" id="nySnow" aria-hidden="true"></canvas>
     <div class="ny__scrim" id="nyScrim"></div>
 
+    <!-- Шары с моделями на ёлке: слой совпадает с кадром, как у подарков. Лежит под текстами -->
+    <div class="ny__toys" id="nyToys">
+      <button class="ny__toy" type="button" data-k="0" style="left:72.396%;top:22.407%;width:8.229%;height:14.630%" aria-label="Модель в шаре: ППЦТВ-20Т-П2-BPW-1400"><i aria-hidden="true">i</i></button>
+      <button class="ny__toy" type="button" data-k="1" style="left:66.823%;top:38.704%;width:9.375%;height:16.667%" aria-label="Модель в шаре: ППЦ-28/3К-П3-BPW-1350"><i aria-hidden="true">i</i></button>
+      <button class="ny__toy" type="button" data-k="2" style="left:54.948%;top:56.667%;width:9.167%;height:16.296%" aria-label="Модель в шаре: ППЦ-28/4-П3-BPW-1250"><i aria-hidden="true">i</i></button>
+      <button class="ny__toy" type="button" data-k="3" style="left:82.760%;top:56.574%;width:9.479%;height:16.852%" aria-label="Модель в шаре: ППЦТВ-26Т-П3-BPW-1500"><i aria-hidden="true">i</i></button>
+    </div>
     <!-- Тексты-заглушки: настоящие заголовки, скидки и промокод даёт заказчик -->
     <div class="ny__slide ny__slide--bottom" data-stop="0">
       <span class="ny__kicker">Новый год 2027</span>
@@ -406,5 +442,37 @@
       <p class="ny-modal__more"><a href="#pravila-akcii" data-doc>Правила акции</a> и <a href="#politika" data-doc>политика обработки данных</a></p>
     </form>
     <p class="ny-modal__done">Спасибо! Промокод закреплён за номером <b id="nyPhoneOut"></b>. Назовите менеджеру промокод и&nbsp;этот номер, без заявки подарок не&nbsp;действует.</p>
+  </div>
+</div>
+<!-- Карточка модели из шара: характеристики с bik55.ru -->
+<div class="ny-modal ny-toy" id="nyToy" role="dialog" aria-modal="true" aria-label="Модель в шаре">
+  <div class="ny-modal__card">
+    <button class="ny-modal__close" type="button" aria-label="Закрыть">&times;</button>
+    <p class="ny-modal__kicker">Модель в шаре</p>
+    <div class="ny-toy__item" data-k="0">
+      <p class="ny-modal__gift">ППЦТВ&#8209;20Т&#8209;П2&#8209;BPW&#8209;1400</p>
+      <p class="ny-toy__type">Полуприцеп-цистерна для&nbsp;технической воды</p>
+      <dl class="ny-toy__spec"><div><dt>Объём</dt><dd>20 м³</dd></div><div><dt>Секции</dt><dd>1</dd></div><div><dt>Термоизоляция</dt><dd>100 мм</dd></div><div><dt>Конструкция</dt><dd>усиленная рама, переменное сечение «чемодан»</dd></div><div><dt>Оси</dt><dd>2 оси BPW</dd></div><div><dt>Подвеска</dt><dd>пневматическая</dd></div><div><dt>Шины</dt><dd>385/65R22,5</dd></div></dl>
+      <a class="ny-toy__go" href="https://bik55.ru/catalog/polupricepy-cisterny-dlya-tekhnicheskoy-vody-s-termoizolyaciey/ppctv-20t-p2-bpw-1400" target="_blank" rel="noopener">Перейти на официальный сайт</a>
+    </div>
+    <div class="ny-toy__item" data-k="1">
+      <p class="ny-modal__gift">ППЦ&#8209;28/3К&#8209;П3&#8209;BPW&#8209;1350</p>
+      <p class="ny-toy__type">Бензовоз: полуприцеп-цистерна для&nbsp;ГСМ</p>
+      <dl class="ny-toy__spec"><div><dt>Объём</dt><dd>28 м³</dd></div><div><dt>Секции</dt><dd>3</dd></div><div><dt>Конструкция</dt><dd>безрамная, круглое переменное сечение</dd></div><div><dt>Оси</dt><dd>3 оси BPW, передняя подъёмная</dd></div><div><dt>Подвеска</dt><dd>пневматическая</dd></div><div><dt>Шины</dt><dd>385/65R22,5</dd></div></dl>
+      <a class="ny-toy__go" href="https://bik55.ru/in-stock/ppc-283k-p3-bpw-1350" target="_blank" rel="noopener">Перейти на официальный сайт</a>
+    </div>
+    <div class="ny-toy__item" data-k="2">
+      <p class="ny-modal__gift">ППЦ&#8209;28/4&#8209;П3&#8209;BPW&#8209;1250</p>
+      <p class="ny-toy__type">Бензовоз: полуприцеп-цистерна для&nbsp;ГСМ</p>
+      <dl class="ny-toy__spec"><div><dt>Объём</dt><dd>28 м³</dd></div><div><dt>Секции</dt><dd>4</dd></div><div><dt>Конструкция</dt><dd>безрамная, переменное сечение «чемодан»</dd></div><div><dt>Оси</dt><dd>3 оси BPW, передняя подъёмная</dd></div><div><dt>Подвеска</dt><dd>пневматическая</dd></div><div><dt>Шины</dt><dd>385/65R22,5</dd></div></dl>
+      <a class="ny-toy__go" href="https://bik55.ru/in-stock/ppc-284-p3-bpw-1250" target="_blank" rel="noopener">Перейти на официальный сайт</a>
+    </div>
+    <div class="ny-toy__item" data-k="3">
+      <p class="ny-modal__gift">ППЦТВ&#8209;26Т&#8209;П3&#8209;BPW&#8209;1500</p>
+      <p class="ny-toy__type">Полуприцеп-цистерна для&nbsp;технической воды</p>
+      <dl class="ny-toy__spec"><div><dt>Объём</dt><dd>26 м³</dd></div><div><dt>Секции</dt><dd>1</dd></div><div><dt>Термоизоляция</dt><dd>100 мм</dd></div><div><dt>Конструкция</dt><dd>усиленная рама, переменное сечение «чемодан»</dd></div><div><dt>Оси</dt><dd>3 оси BPW</dd></div><div><dt>Подвеска</dt><dd>пневматическая</dd></div><div><dt>Шины</dt><dd>425/85R21</dd></div></dl>
+      <a class="ny-toy__go" href="https://bik55.ru/catalog/polupricepy-cisterny-dlya-tekhnicheskoy-vody-s-termoizolyaciey/ppctv-26t-p3-bpw-1500" target="_blank" rel="noopener">Перейти на официальный сайт</a>
+    </div>
+    <p class="ny-toy__note">bik55.ru, откроется в&nbsp;новой вкладке</p>
   </div>
 </div>

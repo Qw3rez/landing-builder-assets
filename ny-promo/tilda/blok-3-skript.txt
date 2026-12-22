@@ -37,6 +37,7 @@
   var labels = [].slice.call(root.querySelectorAll(".ny__label"));
   var shines = [].slice.call(root.querySelectorAll(".ny__shine"));
   var giftsLive = false, giftOn = -1;
+  var toysEl = document.getElementById("nyToys"), toys = [].slice.call(root.querySelectorAll(".ny__toy")), toysLive = false;   // шары с моделями на ёлке
   var scrim = document.getElementById("nyScrim");
   var hint = document.getElementById("nyHint"), tip = document.getElementById("nyTip"), tagsTip = root.querySelector(".ny__tags .ny__pill"), cta = document.getElementById("nyCta");
 
@@ -204,7 +205,7 @@
     canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
     cover.w = FW * s; cover.h = FH * s; cover.x = (vw - cover.w) / 2; cover.y = (vh - cover.h) / 2;
     snow.size();
-    placeGifts();
+    placeGifts(); placeToys();
     buildTimeline();
     drawnPos = -1;
     update(true);
@@ -468,6 +469,8 @@
     set(scrim, "visibility", maxVis > 0 ? "visible" : "hidden");
     var live = vis[2] > 0.95;
     if (live !== giftsLive) { giftsLive = live; giftsEl.classList.toggle("is-live", live); tagsEl.classList.toggle("is-live", live); legal.classList.toggle("is-live", live); if (!live) light(-1); }
+    set(toysEl, "--v", clamp01(vis[1] * 1.4 - 0.2).toFixed(3)); set(toysEl, "visibility", vis[1] > 0 ? "visible" : "hidden");
+    live = vis[1] > 0.95; if (live !== toysLive) { toysLive = live; toysEl.classList.toggle("is-live", live); }
     set(scrim, "opacity", maxVis.toFixed(3));
     var pr = total ? y / total : 0;
     set(prog, "--p", pr.toFixed(4));
@@ -598,6 +601,18 @@
       el.style.setProperty("--zoom", Math.max(1.35, Math.min(2.4, 20 / fs)).toFixed(2));
     });
   }
+  // Шары с моделями: слой поверх кадра с ёлкой. Шар, который закрыт текстом или кнопкой, нажимается, но значок на нём не рисуем
+  function placeToys() {
+    var s = toysEl.style, busy = [], r = document.createRange(), dy = new DOMMatrix(getComputedStyle(slides[1]).transform).m42;   // dy: текст ещё не доехал до своего места
+    s.left = coverX(STOPS[1]) + "px"; s.top = cover.y + "px"; s.width = cover.w + "px"; s.height = cover.h + "px";
+    [].forEach.call(slides[1].children, function (el) { r.selectNodeContents(el); busy = busy.concat([].slice.call(r.getClientRects())); });
+    busy.push(cta.getBoundingClientRect());
+    toys.forEach(function (el) {
+      var b = el.getBoundingClientRect(), under = b.left < -b.width * 0.2 || b.right > vw + b.width * 0.2;
+      busy.forEach(function (q) { if (q.width && q.left < b.right && q.right > b.left && q.top - dy < b.bottom && q.bottom - dy > b.top) under = true; });
+      el.classList.toggle("is-under", under);
+    });
+  }
   // Подарок и его бирка загораются вместе: при наведении мышью или по касанию
   function light(k) {
     if (k === giftOn) return;
@@ -624,7 +639,7 @@
 
   // Окно подарка: промокод и номер телефона для связи
   // окна переносим в конец страницы: внутри блоков Тильды на них действовали бы её стили ссылок и слоёв
-  ["nyModal", "nyDoc"].forEach(function (id) { document.body.appendChild(document.getElementById(id)); });
+  ["nyModal", "nyDoc", "nyToy"].forEach(function (id) { document.body.appendChild(document.getElementById(id)); });
   var modal = document.getElementById("nyModal"), mGift = document.getElementById("nyModalGift");
   var nameEl = modal.querySelector(".ny-modal__name"), phone = modal.querySelector(".ny-modal__phone"), err = modal.querySelector(".ny-modal__err"), form = modal.querySelector("form");
   var copyBtn = modal.querySelector(".ny-modal__copy"), promoEl = document.getElementById("nyPromo"), closed = promoEl.textContent, promo = "Энергомаш2026", chosen = -1, lastFocus = null, got = {};   // got: по этим подаркам заявка уже ушла, второй раз номер не спрашиваем
@@ -660,7 +675,20 @@
   }
   modal.addEventListener("click", function (e) { if (e.target === modal) closeGift(); });
   modal.querySelector(".ny-modal__close").addEventListener("click", closeGift);
-  document.addEventListener("keydown", function (e) { if (e.key !== "Escape") return; if (doc.classList.contains("is-open")) closeDoc(); else if (modal.classList.contains("is-open")) closeGift(); });
+  document.addEventListener("keydown", function (e) { if (e.key !== "Escape") return; if (doc.classList.contains("is-open")) closeDoc(); else if (modal.classList.contains("is-open")) closeGift(); else if (toyCard.classList.contains("is-open")) closeToy(); });
+  // Карточка модели из шара
+  var toyCard = document.getElementById("nyToy"), toyFrom = null;
+  function openToy(k) {
+    toyFrom = toys[k]; root.classList.remove("is-toy");       // шар открыли: дальше не подмигиваем
+    [].forEach.call(toyCard.querySelectorAll(".ny-toy__item"), function (el) { el.classList.toggle("is-on", +el.dataset.k === k); });
+    toyCard.querySelector(".ny-modal__card").scrollTop = 0; toyCard.classList.add("is-open");
+    setTimeout(function () { toyCard.querySelector(".ny-modal__close").focus({ preventScroll: true }); }, 60);
+  }
+  function closeToy() { toyCard.classList.remove("is-open"); if (toyFrom) toyFrom.focus({ preventScroll: true }); }
+  toys.forEach(function (el, k) { el.style.setProperty("--k", k); el.addEventListener("click", function () { openToy(k); }); });
+  toyCard.addEventListener("click", function (e) { if (e.target === toyCard) closeToy(); });
+  toyCard.querySelector(".ny-modal__close").addEventListener("click", closeToy);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeToys);
   // Документ открывается поверх страницы; Ctrl+клик или средняя кнопка открывают его отдельной вкладкой
   var doc = document.getElementById("nyDoc"), docFrame = doc.querySelector("iframe"), docFocus = null;
   // На Тильде тексты документов лежат прямо на странице (template), вне её это отдельные файлы docs/*.html
