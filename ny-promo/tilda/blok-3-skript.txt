@@ -191,14 +191,15 @@
       segs.push({ type: "hold", stop: k, frame: stop, start: total, len: hold }); total += hold;
       from = stop;
     });
-    root.style.height = (total + vh) + "px";
+    root.style.height = (total + Math.max(vh, window.innerHeight)) + "px";
     // шары на шкале стоят там, где начинается удержание стоп-кадра
     segs.forEach(function (s) { if (s.type === "hold") { ballAt[s.stop] = total ? s.start / total : 0; holdMid[s.stop] = s.start + s.len / 2; } });
     balls.forEach(function (b, k) { b.style.top = (ballAt[k] * 100).toFixed(2) + "%"; });
   }
 
   function resize() {
-    vw = window.innerWidth; vh = window.innerHeight;
+    // размер берём у самой сцены, а не у окна: окно считает вместе с полосой прокрутки, и слои поверх кадра (шары, подарки) съезжали вправо
+    vw = stage.clientWidth || window.innerWidth; vh = stage.clientHeight || window.innerHeight;
     var s = Math.max(vw / FW, vh / FH);   // кадр заполняет экран целиком (cover)
     // больше точек, чем есть в кадре, рисовать незачем: растянет сам браузер
     var dpr = Math.min(window.devicePixelRatio || 1, 2, RES[level] / s);
@@ -802,6 +803,8 @@
   // capture: ловим скролл любого контейнера, не только окна (на случай встраивания во фрейм или Тильду)
   document.addEventListener("scroll", function () { update(false); }, { passive: true, capture: true });
   window.addEventListener("resize", resize);
+  // полоса прокрутки появляется уже после первой раскладки, события resize при этом нет
+  if (window.ResizeObserver) new ResizeObserver(function () { if (stage.clientWidth !== vw || stage.clientHeight !== vh) resize(); }).observe(stage);
   resize();
 
   // для проверки из консоли и автотестов
